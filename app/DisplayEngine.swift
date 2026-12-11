@@ -105,6 +105,28 @@ final class DisplayEngine {
             for m in modes where m.width > 0 && m.pixelWidth >= m.width * 2 {
                 hidpiSet.insert("\(m.width)x\(m.height)")
             }
+            // Also include all valid 2.0x HiDPI modes exposed by SkyLight (even when CGDisplayCopyAllDisplayModes filters non-active 0x00a00001 entries)
+            if let getNum = slsGetNum, let getDesc = slsGetDesc {
+                var slsCount: Int32 = 0
+                getNum(d, &slsCount)
+                let descLen: Int32 = 212
+                var rawBuf = [UInt8](repeating: 0, count: Int(descLen))
+                for i in 0..<slsCount {
+                    rawBuf.withUnsafeMutableBytes { ptr in
+                        guard let base = ptr.baseAddress else { return }
+                        memset(base, 0, Int(descLen))
+                        getDesc(d, i, base, descLen)
+                        let flags = base.load(fromByteOffset: 4, as: UInt32.self)
+                        let w = Int(base.load(fromByteOffset: 8, as: UInt32.self))
+                        let h = Int(base.load(fromByteOffset: 12, as: UInt32.self))
+                        let depth = base.load(fromByteOffset: 16, as: UInt32.self)
+                        let density = base.load(fromByteOffset: 208, as: Float.self)
+                        if (flags & 0x1) != 0 && depth == 4 && density >= 1.9 && w > 0 && h > 0 {
+                            hidpiSet.insert("\(w)x\(h)")
+                        }
+                    }
+                }
+            }
 
             let overridePath = String(
                 format: "/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-%x/DisplayProductID-%x",

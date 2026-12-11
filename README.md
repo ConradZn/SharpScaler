@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/SharpScaler/">Website &amp; Guide</a> ·
-  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v2.1.0</a> ·
+  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v2.2.0</a> ·
   <a href="#hardware-support">Hardware Support</a> ·
   <a href="#installation">Install</a> ·
   <a href="#build-from-source">Build</a>
@@ -32,7 +32,8 @@ When macOS runs a non-HiDPI scaled resolution (such as `1440×810` or `1344×756
 
 By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **SharpScaler** gives you safe, live control over the display scaler without restarting and without conflicting with `WhateverGreen.kext`:
 
-- **Hardware-Downscaled HiDPI Pipeline Detection &amp; Smart Retina Boost (`v2.1.0`)** — Reads SkyLight's `kDisplayModeAcceleratorBackedFlag` live to distinguish **0% GPU-pass Hardware Pipe Scaler HiDPI (`HW PIPE 2×`)** (e.g. `1280×720`, `1344×756`, `1440×810` on 1080p) from extra-pass `GPU 2×` modes (`1536×864`, `1600×900`), and automatically engages Intel **`HQ 7×5 + Edge Enhance` (`0x91000000`)** + **`AppleFontSmoothing=0`** to eliminate soft non-integer Retina downscale blur.
+- **iGPU Performance Turbo (`v2.2.0` — LoDPI-Speed HiDPI)** — One-click macOS compositor optimizer (disables heavy window/Dock/Finder scaling animations & macOS 26 Tahoe Liquid Glass Solarium blur, live Intel `iGPU %` + VRAM telemetry, and `0.0%` idle background polling) so `HW PIPE 2×` HiDPI runs with LoDPI responsiveness on Intel UHD 620.
+- **Hardware-Downscaled HiDPI Pipeline Detection &amp; Smart Retina Boost** — Reads SkyLight's `kDisplayModeAcceleratorBackedFlag` live to distinguish **0% GPU-pass Hardware Pipe Scaler HiDPI (`HW PIPE 2×`)** (e.g. `1280×720`, `1344×756`, `1440×810` on 1080p) from extra-pass `GPU 2×` modes (`1536×864`, `1600×900`), and automatically engages Intel **`HQ 7×5 + Edge Enhance` (`0x91000000`)** + **`AppleFontSmoothing=0`** to eliminate soft non-integer Retina downscale blur.
 - **Native HiDPI Scaling Engine (`SharpScaler.app`)** — Universal display auto-detection (`VendorID`/`ProductID`, native panel resolution, 16:9 / 16:10 / ultrawide presets) with 1-click Apple-native `DisplayOverrides` (`scale-resolutions` `0x00000009 / 0x00a00000` + `IOGFlags=4`) installation and instant SkyLight `2.0×` HiDPI mode switching — **single framebuffer, zero virtual-display mirroring overhead, optimal for Intel iGPUs**.
 - **PrismUI V3 Studio &amp; Menu Bar Popover** — Built in native SwiftUI matching the `LenSMC` PrismUI V3 visual system (obsidian glass floating popover, bento cards, brushed-silver segmented bars, automatic Dock-icon hiding on close).
 - **Live Filter Switching (`PS_CTRL`)** — Switch between `Medium 7×5` (`0x80000000`), `Edge Enhance` (`0x81000000`), `HQ 7×5 + Edge Enhance` (`0x91000000`), `Bilinear` (`0x81800000`), and hardware **Nearest-Neighbor** (`PS_COEF_SET0/1` on Intel Gen11 Ice Lake).
@@ -97,7 +98,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 | `-sslogregs` | Include inactive scalers in IORegistry snapshots |
 
 ### 2. Companion App (`SharpScaler.app`)
-1. Download **`SharpScaler-2.1.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
+1. Download **`SharpScaler-2.2.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
 2. Open **SharpScaler** — use Menu Bar, keys **`1`–`5`** (filter), **`F` / `C` / `I`** (geometry), or enable **LaunchAgent auto-apply** so your chosen profile persists across reboots & wake without touching `config.plist`.
 3. Optional CLI usage: `SharpScaler.app/Contents/MacOS/SharpScaler --status` or `--filter edge --geom centered`.
 

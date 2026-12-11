@@ -28,7 +28,7 @@ struct StudioView: View {
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundColor(PlomaPalette.textPrimary)
 
-                                Text("v2.1")
+                                Text("v2.2")
                                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                     .foregroundColor(PlomaPalette.platinum)
                                     .padding(.horizontal, 6)
@@ -54,11 +54,20 @@ struct StudioView: View {
                                     pulsingDot: !d.isHiDPIActive
                                 )
                             }
-                            PlomaStatusBadge(
-                                icon: "cpu",
-                                text: bridge.kext.connected ? "Kext \(bridge.kext.version)" : "App-Only Mode",
-                                color: bridge.kext.connected ? PlomaPalette.sky : PlomaPalette.textMuted
-                            )
+                            HStack(spacing: 5) {
+                                if let pct = bridge.igpuPercent {
+                                    PlomaStatusBadge(
+                                        icon: "gauge.medium",
+                                        text: "iGPU \(pct)%" + (bridge.igpuVramMB.map { " · \($0)MB" } ?? ""),
+                                        color: pct > 65 ? PlomaPalette.amber : PlomaPalette.sky
+                                    )
+                                }
+                                PlomaStatusBadge(
+                                    icon: "cpu",
+                                    text: bridge.kext.connected ? "Kext \(bridge.kext.version)" : "App-Only",
+                                    color: bridge.kext.connected ? PlomaPalette.emerald : PlomaPalette.textMuted
+                                )
+                            }
                         }
                     }
                     .padding(.top, 4)
@@ -279,6 +288,45 @@ struct StudioView: View {
                     // CARD 3: System & Live Telemetry
                     PlomaBentoCard(padding: 14) {
                         VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text("iGPU Performance Turbo (LoDPI-Speed HiDPI)")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundColor(PlomaPalette.textPrimary)
+                                        if bridge.reduceTransparencyActive {
+                                            Text("BLUR OFF")
+                                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                                .foregroundColor(PlomaPalette.emerald)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1.5)
+                                                .background(PlomaPalette.emerald.opacity(0.15), in: Capsule())
+                                        }
+                                    }
+                                    Text("Disables heavy WindowServer animations, Dock genie & Tahoe Solarium glass blur for smooth UHD 620 FPS.")
+                                        .font(.system(size: 10.5))
+                                        .foregroundColor(PlomaPalette.textSecondary)
+                                }
+                                Spacer()
+                                if !bridge.reduceTransparencyActive {
+                                    Button {
+                                        bridge.openAccessibilityDisplay()
+                                    } label: {
+                                        Text("Blur Setting")
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                            .foregroundColor(PlomaPalette.amber)
+                                            .padding(.horizontal, 9)
+                                            .padding(.vertical, 5)
+                                            .background(PlomaPalette.amber.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(PlomaPalette.amber.opacity(0.32), lineWidth: 0.8))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                PlomaPillToggle(isOn: bridge.igpuTurbo, tint: PlomaPalette.emerald) { on in
+                                    bridge.setIGPUTurbo(on)
+                                }
+                            }
+
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Smart Retina Sharpness Boost")

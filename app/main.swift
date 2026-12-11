@@ -121,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func openMenuPanel() {
-        bridge.refresh()
+        bridge.setLivePolling(true)
         guard let panel = menuPanel, let button = statusItem.button, let btnWin = button.window else { return }
 
         if let container = panel.contentView, let hosting = container.subviews.first {
@@ -151,12 +151,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSEvent.removeMonitor(m)
             outsideClickMonitor = nil
         }
+        if studioWindow?.isVisible != true {
+            bridge.setLivePolling(false)
+        }
     }
 
     // MARK: - Studio Window (auto-hides Dock icon on close)
 
     private func openStudioWindow() {
-        bridge.refresh()
+        bridge.setLivePolling(true)
         NSApp.setActivationPolicy(.regular)
 
         if let win = studioWindow {
@@ -190,7 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        // Hide Dock icon immediately when Studio window closes while staying alive in Menu Bar.
+        // Hide Dock icon immediately when Studio window closes while staying alive in Menu Bar at 0% idle CPU.
+        if menuPanel?.isVisible != true {
+            bridge.setLivePolling(false)
+        }
         NSApp.setActivationPolicy(.accessory)
     }
 }

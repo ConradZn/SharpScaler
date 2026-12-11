@@ -1,0 +1,19 @@
+# Dependencies fetched by scripts/build.sh
+MacKernelSDK/
+Lilu.kext/
+Lilu-*.zip
+
+# Build outputs
+build/
+DerivedData/
+*.kext
+*.dSYM
+*.zip
+
+# Xcode user data
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+
+# macOS metadata
+.DS_Store

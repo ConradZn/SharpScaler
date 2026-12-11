@@ -1,62 +1,62 @@
 <p align="center">
-  <img src="docs/assets/icon.png" alt="SharpScaler PrismUI v3 Icon" width="128" height="128" />
+  <img src="assets/icon-1024.png?v=3d4" width="112" height="112" alt="SharpScaler Icon" />
 </p>
 
 <h1 align="center">SharpScaler</h1>
 
 <p align="center">
-  <strong>Lilu plugin (macOS kext) &amp; nativní řídicí aplikace pro hardwarový Intel Pipe Scaler / Panel Fitter na macOS 13 Ventura – macOS 26 Tahoe</strong>
+  <strong>Lilu kernel plugin (<code>SharpScaler.kext</code>) &amp; native macOS control app (<code>SharpScaler.app</code>) for Intel Pipe Scaler / Panel Fitter.</strong><br/>
+  Intel KBL / CFL / ICL · Live runtime filter &amp; geometry control · WhateverGreen-safe · macOS 13–26 Tahoe.
 </p>
 
 <p align="center">
-  <code>x86_64</code> • <code>Lilu 1.6+</code> • <code>Intel KBL / CFL / ICL</code> • <code>WhateverGreen-safe</code> • <code>Live Runtime Control</code>
+  <a href="https://conradzn.github.io/SharpScaler/">Website &amp; Guide</a> ·
+  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.0.0</a> ·
+  <a href="#hardware-support">Hardware Support</a> ·
+  <a href="#installation">Install</a> ·
+  <a href="#build-from-source">Build</a>
 </p>
 
 <p align="center">
-  <a href="https://conradzn.github.io/SharpScaler/"><strong>Web &amp; Vysvětlivky (PrismUI v3)</strong></a> •
-  <a href="https://github.com/ConradZn/SharpScaler/releases/latest"><strong>Stáhnout v1.0.0 (Kext + App)</strong></a>
+  <img src="https://img.shields.io/badge/macOS-13%E2%80%9326%20Tahoe-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 13–26 Tahoe" />
+  <img src="https://img.shields.io/badge/C%2B%2B%20Kext%20%2B%20Swift-x86__64-27272A?style=flat-square&logo=swift&logoColor=white" alt="C++ Kext + Swift" />
+  <img src="https://img.shields.io/badge/Intel%20iGPU-KBL%20%C2%B7%20CFL%20%C2%B7%20ICL-3F3F46?style=flat-square" alt="Intel KBL CFL ICL" />
+  <img src="https://img.shields.io/badge/Lilu-1.6%2B%20%C2%B7%20WEG--safe-27272A?style=flat-square" alt="Lilu 1.6+ WEG-safe" />
 </p>
 
 ---
 
-## Co SharpScaler dělá
+## Overview
 
-Když na macOS nastavíš non-HiDPI škálované rozlišení (např. `1440×810` nebo `1344×756` na `1920×1080` panelu), Intel iGPU vyrenderuje lehký 1× framebuffer bez 2× HiDPI GPU zátěže a roztažení na nativní panel předá hardwarovému **Intel Pipe Scaleru (`PS_CTRL_1_A` / `PS_WIN_POS_1_A` / `PS_WIN_SZ_1_A`)**.
+When macOS runs a non-HiDPI scaled resolution (such as `1440×810` or `1344×756` on a `1920×1080` panel), the GPU renders a lightweight 1× framebuffer (avoiding 2× HiDPI GPU overhead) and hands scaling over to the hardware **Intel Pipe Scaler (`PS_CTRL_1_A` / `PS_WIN_POS_1_A` / `PS_WIN_SZ_1_A`)**.
 
-macOS ale ve výchozím nastavení zapíná měkký filtr `PS_FILTER_MEDIUM` (`0x80000000`) a uživatel nemá žádný způsob, jak:
-- změnit hardwarový filtr Pipe Scaleru (`Medium 7×5`, `Edge Enhance`, `HQ 7×5`, `Bilinear`, nebo na Intel Gen11 Ice Lake skutečný programovatelný **Nearest-Neighbor** přes `PS_COEF_*`),
-- přepnout výstupní geometrii na **1:1 Vycentrované (Pixel-Perfect bez rozmazání)** nebo **Integer Scale (k×)**,
-- nebo živě číst a ladit MMIO registry scaleru za běhu bez restartu a bez konfliktu s `WhateverGreen.kext`.
+By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **SharpScaler** gives you safe, live control over the display scaler without restarting and without conflicting with `WhateverGreen.kext`:
 
-**SharpScaler** tohle všechno přináší jako čistý, bezpečný Lilu plugin + nativní 100KB macOS aplikaci `SharpScaler.app`.
-
----
-
-## Podporovaný hardware a reálné možnosti
-
-| Intel iGPU generace | Framebuffer kext | `PS_CTRL` filtry (`Medium` / `Edge Enhance` / `Bilinear`) | `HQ 7×5` mód | `1:1 Centered` &amp; `Integer Scale` | Hardwarový **Nearest-Neighbor** (`PS_COEF_*`) |
-| --- | --- | :---: | :---: | :---: | :---: |
-| **Kaby Lake (Gen9.5)** | `AppleIntelKBLGraphicsFramebuffer` | Ano | Ano | Ano | Ne *(HW limit Gen9.5)* |
-| **Coffee Lake / Whiskey Lake (Gen9.5, např. UHD 620)** | `AppleIntelCFLGraphicsFramebuffer` | Ano | Ano | Ano | Ne *(HW limit Gen9.5)* |
-| **Ice Lake (Gen11, 10th Gen)** | `AppleIntelICLLPGraphicsFramebuffer` | Ano | — *(Gen11 unified)* | Ano | **Ano** *(17×7 `0x0800`/`0x3000` koeficienty)* |
-
-> **Férová technická poznámka pro UHD 620 (Gen9.5):** Intel přidal programovatelné tabulky koeficientů `PS_COEF_*` (skutečný hardwarový Nearest-Neighbor) až od Gen11 Ice Lake. Na Gen9.5 (UHD 620) jsou `Medium`, `Edge Enhance` i `Bilinear` vestavěné interpolační filtry — u neceločíselného škálování (`1440×810 → 1920×1080`) je rozdíl jemný, zatímco režimy **1:1 Centered**, **Integer Scale** (např. `960×540 → 2×`) a doladění `AppleFontSmoothing` přinášejí okamžitě viditelný výsledek.
+- **Live Filter Switching (`PS_CTRL`)** — Switch between `Medium 7×5` (`0x80000000`), `Edge Enhance` (`0x81000000`), `HQ 7×5 + Edge Enhance` (`0x91000000`), `Bilinear` (`0x81800000`), and hardware **Nearest-Neighbor** (`PS_COEF_SET0/1` on Intel Gen11 Ice Lake).
+- **Pixel-Perfect Geometry (`PS_WIN_POS` / `PS_WIN_SZ`)** — Toggle between `Fullscreen`, **`1:1 Centered` (zero interpolation blur)**, and **`Integer Scale (k×)`** live on the next VBlank (~16 ms).
+- **WhateverGreen-safe** — Resolves `ReadRegister32` / `WriteRegister32` directly via `KernelPatcher::solveSymbol` (never multi-routes them), eliminating Lilu short-jump conflicts with `WhateverGreen.kext`.
+- **Two-layer Kill-Switch (`-ssoff`)** — Instantly disables all hooks and MMIO access at both Lilu and plugin level.
+- **No-sudo IORegistry Telemetry** — Live register snapshots (`PIPE_SRCSZ`, `PS_CTRL_1_A`, `PS_WIN_POS_1_A`, `PS_WIN_SZ_1_A`, `SS_Applied`) readable anytime via `ioreg -rc SharpScaler -w 0`.
 
 ---
 
-## Bezpečnost a koexistence s WhateverGreen
+## Hardware Support
 
-- **Nulový konflikt s `WhateverGreen.kext`:** SharpScaler **neroutuje** `ReadRegister32` ani `WriteRegister32` (které WhateverGreen hookuje short-jumpem). Místo toho adresy pouze bezpečně vyřeší přes `KernelPatcher::solveSymbol` a volá je přímo při `setDisplayMode` / `deliverFramebufferNotification` (routováno přes `routeMultipleLong`).
-- **Výchozí režim je pasivní (`ssfilter=0`):** Bez `boot-args` kext nic nemění a slouží jen k read-only diagnostice.
-- **Dvouvrstvý kill-switch (`-ssoff`):** Okamžitě vypne celý plugin na úrovni Lilu i interního guardu — neproběhne jediný hook ani MMIO přístup.
-- **Whitelisted runtime ovládání:** `SharpScaler::setProperties` povoluje z user-space pouze bezpečné enum hodnoty filtru a geometrie — nikdy neumožňuje libovolný zápis do MMIO z user-space.
+| Intel iGPU Generation | macOS Framebuffer Kext | `PS_CTRL` Filters | `1:1 Centered` &amp; `Integer k×` | Hardware Nearest-Neighbor (`PS_COEF`) |
+| --- | --- | :---: | :---: | :---: |
+| **Kaby Lake (Gen9.5)** | `AppleIntelKBLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9.5 HW limit)* |
+| **Coffee / Whiskey Lake (UHD 620)** | `AppleIntelCFLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9.5 HW limit)* |
+| **Ice Lake (Gen11, 10th Gen)** | `AppleIntelICLLPGraphicsFramebuffer` | Medium / Edge / Bilinear | Yes | **Yes** *(17×7 `0x0800`/`0x3000`)* |
+
+> **Note on UHD 620 (Gen9.5):** Programmable `PS_COEF_*` tables (true hardware Nearest-Neighbor) were introduced in Intel Gen10/Gen11 (Ice Lake). On Gen9.5 (UHD 620), built-in `PS_CTRL` filters are all interpolating; for razor-sharp pixels on UHD 620 use **`1:1 Centered`**, **`Integer Scale`**, and tune **`AppleFontSmoothing`** directly in `SharpScaler.app`.
 
 ---
 
-## Instalace do OpenCore (`config.plist`)
+## Installation
 
-1. Zkopíruj `SharpScaler.kext` do `EFI/OC/Kexts/SharpScaler.kext`.
-2. Přidej jej do `Kernel -> Add` **až za `Lilu.kext` a `WhateverGreen.kext`**:
+### 1. OpenCore (`SharpScaler.kext`)
+1. Download **`SharpScaler-1.0.0-RELEASE.zip`** (or `DEBUG` for verbose logging) from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and copy `SharpScaler.kext` to `EFI/OC/Kexts/`.
+2. Add it to `config.plist → Kernel → Add` **after** `Lilu.kext` and `WhateverGreen.kext`:
 
 ```xml
 <dict>
@@ -79,48 +79,43 @@ macOS ale ve výchozím nastavení zapíná měkký filtr `PS_FILTER_MEDIUM` (`0
 </dict>
 ```
 
-3. Volitelně nastav `boot-args` v `NVRAM -> Add -> 7C436110-AB2A-4BBB-A880-FE41995C9F82 -> boot-args`:
+3. Optional `boot-args` (without boot-args the plugin stays safely read-only):
 
-| Boot-arg | Význam |
+| Boot-arg | Description |
 | --- | --- |
-| `-ssoff` | **Kill-switch** — kompletně vypne plugin |
-| `-ssdbg` | Zapne debug logování (v Debug buildu) |
-| `-ssbeta` | Povolí načtení na novějších / beta verzích macOS |
-| `ssfilter=0..4` | `0` = passthrough, `1` = `medium-7x5`, `2` = `edge-enhance`, `3` = `bilinear`, `4` = `nearest` *(Gen11 ICL)* |
-| `ssgeom=0..2` | `0` = `fullscreen`, `1` = `1:1 centered`, `2` = `integer scale (k×)` |
-| `-sshq` | Vynutí `PS_SCALER_MODE_HQ` (Gen9/9.5) |
-| `-ssdryrun` | Vynutí read-only režim i při nastaveném `ssfilter` |
-| `-sslogregs` | Zapisuje do snapshotu i neaktivní Pipe Scalery |
+| `-ssoff` | **Kill-switch** — completely disables plugin |
+| `-ssdbg` | Enable debug logging (Debug build) |
+| `-ssbeta` | Allow loading on newer/beta macOS versions |
+| `ssfilter=0..4` | `0` = passthrough, `1` = medium, `2` = edge-enhance, `3` = bilinear, `4` = nearest *(Gen11 ICL)* |
+| `ssgeom=0..2` | `0` = fullscreen, `1` = 1:1 centered, `2` = integer scale (`k×`) |
+| `-sshq` | Force `PS_SCALER_MODE_HQ` (Gen9.5) |
+| `-ssdryrun` | Force read-only diagnostics |
+| `-sslogregs` | Include inactive scalers in IORegistry snapshots |
+
+### 2. Companion App (`SharpScaler.app`)
+1. Download **`SharpScaler-1.0.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
+2. Open **SharpScaler** — use keys **`1`–`5`** for live filter switching and **`F` / `C` / `I`** for geometry (`Fullscreen` / `1:1 Centered` / `Integer k×`).
 
 ---
 
-## Živé ovládání a diagnostika
+## Build from Source
 
-- Otevři **`SharpScaler.app`** — klávesami **`1`–`5`** přepínej filtr a klávesami **`F` / `C` / `I`** přepínej geometrii (`Fullscreen` / `1:1 Centered` / `Integer k×`) okamžitě na dalším VBlanku (~16 ms) bez restartu a bez `sudo`.
-- Kompletní živý stav MMIO registrů kdykoli v Terminálu (bez `sudo`):
+Works with either full Xcode (`xcodebuild`) or Apple Command Line Tools (`clang++`, `swiftc`):
 
 ```bash
-ioreg -rc SharpScaler -w 0
+git clone https://github.com/ConradZn/SharpScaler.git
+cd SharpScaler
+
+./scripts/build.sh all      # Fetches MacKernelSDK + Debug Lilu.kext and builds Debug & Release kexts
+./scripts/build-app.sh      # Builds SharpScaler.app with PrismUI v3 AppIcon.icns
 ```
 
 ---
 
-## Build ze zdrojového kódu
+<p align="center">
+  <a href="https://buymeacoffee.com/ieu8wenfjg"><img src="https://raw.githubusercontent.com/ConradZn/ConradZn/main/assets/bmc-readme-banner.png?v=3" width="760" alt="Support ConradZn on Buy Me a Coffee" /></a>
+</p>
 
-Vyžaduje buď plný Xcode (`xcodebuild`), nebo jen Apple Command Line Tools (`clang++`, `swiftc`):
-
-```bash
-# Stažení MacKernelSDK + Debug Lilu.kext a build Debug + Release kextu (x86_64)
-./scripts/build.sh all
-
-# Build nativní macOS aplikace SharpScaler.app (včetně AppIcon.icns)
-./scripts/build-app.sh
-```
-
-Výstupy najdeš v `build/Debug/SharpScaler.kext`, `build/Release/SharpScaler.kext` a `build/SharpScaler.app`.
-
----
-
-## Licence a poděkování
-
-Postaveno na [Acidanthera Lilu](https://github.com/acidanthera/Lilu) a [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK). Definice registrů a Gen11 koeficientů vycházejí z Intel Graphics PRM a Linux DRM `i915` (`skl_scaler.c`).
+<p align="center">
+  <a href="https://github.com/ConradZn">ConradZn</a> · Built with <a href="https://github.com/acidanthera/Lilu">Lilu</a> &amp; <a href="https://github.com/acidanthera/MacKernelSDK">MacKernelSDK</a>
+</p>

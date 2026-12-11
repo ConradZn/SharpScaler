@@ -9,7 +9,10 @@ MACOS_DIR="${APP_DIR}/Contents/MacOS"
 RES_DIR="${APP_DIR}/Contents/Resources"
 BIN_PATH="${MACOS_DIR}/${APP_NAME}"
 PLIST_PATH="${APP_DIR}/Contents/Info.plist"
-ICON_SRC="${ROOT_DIR}/Resources/AppIcon-1024.png"
+ICON_SRC="${ROOT_DIR}/assets/icon-1024.png"
+if [ ! -f "${ICON_SRC}" ]; then
+	ICON_SRC="${ROOT_DIR}/Resources/AppIcon-1024.png"
+fi
 
 rm -rf "${APP_DIR}"
 mkdir -p "${MACOS_DIR}" "${RES_DIR}"

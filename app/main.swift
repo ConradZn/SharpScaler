@@ -54,10 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Status Item (SS)
 
     private func setupStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
-        button.title = "SS"
-        button.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+        button.image = SharpScalerIcon.menuBarImage(size: 17.0)
+        button.imagePosition = .imageOnly
         button.toolTip = "SharpScaler — Display HiDPI & Intel Pipe Scaler"
         button.target = self
         button.action = #selector(toggleMenuPanel(_:))

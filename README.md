@@ -5,13 +5,13 @@
 <h1 align="center">SharpScaler</h1>
 
 <p align="center">
-  <strong>Lilu kernel plugin (<code>SharpScaler.kext</code>) &amp; native macOS control app (<code>SharpScaler.app</code>) for Intel Pipe Scaler / Panel Fitter.</strong><br/>
-  Intel SKL / KBL / CFL / ICL · Live runtime filter &amp; geometry control · Menu Bar &amp; LaunchAgent · macOS 13–26 Tahoe.
+  <strong>Built-in Sharp HiDPI Engine &amp; Intel Pipe Scaler Lilu plugin for macOS.</strong><br/>
+  Zero-reboot 2× Retina HiDPI on 1080p panels · Intel SKL / KBL / CFL / ICL hardware scaler · Menu Bar &amp; LaunchAgent · macOS 13–26 Tahoe.
 </p>
 
 <p align="center">
   <a href="https://conradzn.github.io/SharpScaler/">Website &amp; Guide</a> ·
-  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.1.0</a> ·
+  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.2.0</a> ·
   <a href="#hardware-support">Hardware Support</a> ·
   <a href="#installation">Install</a> ·
   <a href="#build-from-source">Build</a>
@@ -32,6 +32,7 @@ When macOS runs a non-HiDPI scaled resolution (such as `1440×810` or `1344×756
 
 By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **SharpScaler** gives you safe, live control over the display scaler without restarting and without conflicting with `WhateverGreen.kext`:
 
+- **Built-in Sharp HiDPI Engine (`SharpScaler.app` v1.2.0)** — Instant, zero-reboot 2× Retina scaling (`1280×720`, `1344×756`, `1440×810`, `1536×864`, `1600×900`) via native `CGVirtualDisplay` mirrored directly onto your native `1920×1080` panel (bypassing blurry 1× upscaling with compact sub-4K surface sizing, no EDID hacks, and automatic clean restore on quit).
 - **Live Filter Switching (`PS_CTRL`)** — Switch between `Medium 7×5` (`0x80000000`), `Edge Enhance` (`0x81000000`), `HQ 7×5 + Edge Enhance` (`0x91000000`), `Bilinear` (`0x81800000`), and hardware **Nearest-Neighbor** (`PS_COEF_SET0/1` on Intel Gen11 Ice Lake).
 - **Pixel-Perfect Geometry (`PS_WIN_POS` / `PS_WIN_SZ`)** — Toggle between `Fullscreen`, **`1:1 Centered` (zero interpolation blur)**, and **`Integer Scale (k×)`** live on the next VBlank (~16 ms).
 - **WhateverGreen-safe** — Resolves `ReadRegister32` / `WriteRegister32` directly via `KernelPatcher::solveSymbol` (never multi-routes them), eliminating Lilu short-jump conflicts with `WhateverGreen.kext`.
@@ -49,7 +50,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 | **Coffee / Whiskey Lake (UHD 620)** | `AppleIntelCFLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9.5 HW limit)* |
 | **Ice Lake (Gen11, 10th Gen)** | `AppleIntelICLLPGraphicsFramebuffer` | Medium / Edge / Bilinear | Yes | **Yes** *(17×7 `0x0800`/`0x3000`)* |
 
-> **Note on UHD 620 (Gen9.5):** Programmable `PS_COEF_*` tables (true hardware Nearest-Neighbor) were introduced in Intel Gen10/Gen11 (Ice Lake). On Gen9.5 (UHD 620), built-in `PS_CTRL` filters are all interpolating; for razor-sharp pixels on UHD 620 use **`1:1 Centered`**, **`Integer Scale`**, and tune **`AppleFontSmoothing`** directly in `SharpScaler.app`.
+> **Note on UHD 620 (Gen9.5):** Programmable `PS_COEF_*` tables (true hardware Nearest-Neighbor) were introduced in Intel Gen10/Gen11 (Ice Lake). On Gen9.5 (UHD 620), use the built-in **Sharp HiDPI Engine** (`1344×756` / `1440×810` / `1536×864` → native `1920×1080` panel) for crystal-clear Retina text &amp; icons, or use **`1:1 Centered`**, **`Integer Scale`**, and **`AppleFontSmoothing`** for direct 1× scaling.
 
 ---
 
@@ -94,7 +95,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 | `-sslogregs` | Include inactive scalers in IORegistry snapshots |
 
 ### 2. Companion App (`SharpScaler.app`)
-1. Download **`SharpScaler-1.1.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
+1. Download **`SharpScaler-1.2.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
 2. Open **SharpScaler** — use Menu Bar, keys **`1`–`5`** (filter), **`F` / `C` / `I`** (geometry), or enable **LaunchAgent auto-apply** so your chosen profile persists across reboots & wake without touching `config.plist`.
 3. Optional CLI usage: `SharpScaler.app/Contents/MacOS/SharpScaler --status` or `--filter edge --geom centered`.
 

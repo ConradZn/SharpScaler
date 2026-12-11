@@ -21,6 +21,8 @@ struct SavedProfile {
     static let kFilter = "savedFilter"
     static let kHq     = "savedHq"
     static let kGeom   = "savedGeom"
+    static let kHiDPIW = "savedHiDPIWidth"
+    static let kHiDPIH = "savedHiDPIHeight"
 
     static var filter: Int {
         get { defaults.object(forKey: kFilter) as? Int ?? 2 }
@@ -33,6 +35,14 @@ struct SavedProfile {
     static var geom: Int {
         get { defaults.object(forKey: kGeom) as? Int ?? 0 }
         set { defaults.set(newValue, forKey: kGeom) }
+    }
+    static var hidpiWidth: Int {
+        get { defaults.integer(forKey: kHiDPIW) }
+        set { defaults.set(newValue, forKey: kHiDPIW) }
+    }
+    static var hidpiHeight: Int {
+        get { defaults.integer(forKey: kHiDPIH) }
+        set { defaults.set(newValue, forKey: kHiDPIH) }
     }
 }
 
@@ -59,7 +69,7 @@ final class LaunchAgentManager {
 
         let plist: [String: Any] = [
             "Label": label,
-            "ProgramArguments": [execPath, "--apply"],
+            "ProgramArguments": [execPath, "--background"],
             "RunAtLoad": true,
             "KeepAlive": false
         ]
@@ -248,7 +258,22 @@ struct FilterPreset {
     let requiresGen11: Bool
 }
 
+struct HiDPIPreset {
+    let label: String
+    let width: Int
+    let height: Int
+}
+
 final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
+    let hidpiPresets: [HiDPIPreset] = [
+        HiDPIPreset(label: "Off", width: 0, height: 0),
+        HiDPIPreset(label: "1280×720", width: 1280, height: 720),
+        HiDPIPreset(label: "1344×756", width: 1344, height: 756),
+        HiDPIPreset(label: "1440×810", width: 1440, height: 810),
+        HiDPIPreset(label: "1536×864", width: 1536, height: 864),
+        HiDPIPreset(label: "1600×900", width: 1600, height: 900),
+    ]
+
     let presets: [FilterPreset] = [
         FilterPreset(key: "1", title: "1  Medium 7×5 (macOS Default)", subtitle: "0x80000000  •  dynamic / medium-7x5", filter: 1, hq: false, requiresGen11: false),
         FilterPreset(key: "2", title: "2  Edge Enhance (Sharper Edges)", subtitle: "0x81000000  •  dynamic / edge-enhance", filter: 2, hq: false, requiresGen11: false),
@@ -258,23 +283,25 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
     ]
 
     private var presetButtons: [NSButton] = []
+    private let hidpiControl = NSSegmentedControl(labels: ["Off", "1280×720", "1344×756", "1440×810", "1536×864", "1600×900"], trackingMode: .selectOne, target: nil, action: nil)
+    private let hidpiStatusLabel = NSTextField(labelWithString: "")
     private let geomControl = NSSegmentedControl(labels: ["Fullscreen", "1:1 Centered", "Integer k×"], trackingMode: .selectOne, target: nil, action: nil)
     private let fontControl = NSSegmentedControl(labels: ["0 Off", "1 Light", "2 Medium", "3 Strong"], trackingMode: .selectOne, target: nil, action: nil)
     private let badgeLabel = NSTextField(labelWithString: "")
-    private let feedbackLabel = NSTextField(labelWithString: "Keys 1–5 switch filter • F / C / I switch geometry • profile saved automatically.")
+    private let feedbackLabel = NSTextField(labelWithString: "Select a Sharp HiDPI preset for crisp 2× Retina text on 1080p, or tune PS_CTRL below.")
     private let detailsView = NSTextView()
     private let floatCheck = NSButton(checkboxWithTitle: "Always on Top", target: nil, action: nil)
-    private let autoApplyCheck = NSButton(checkboxWithTitle: "Auto-apply profile at login (LaunchAgent)", target: nil, action: nil)
+    private let autoApplyCheck = NSButton(checkboxWithTitle: "Auto-start in Menu Bar at login (LaunchAgent)", target: nil, action: nil)
     private var timer: Timer?
 
     init() {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 590),
+            contentRect: NSRect(x: 0, y: 0, width: 510, height: 690),
             styleMask: [.titled, .closable, .miniaturizable, .utilityWindow],
             backing: .buffered,
             defer: false
         )
-        panel.title = "SharpScaler — Intel Pipe Scaler"
+        panel.title = "SharpScaler — Sharp HiDPI & Intel Pipe Scaler"
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.center()
@@ -345,6 +372,18 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
         header.addArrangedSubview(floatCheck)
         root.addArrangedSubview(header)
         header.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
+
+        root.addArrangedSubview(makeSectionTitle("SHARP HiDPI ENGINE (CRISP 2× RETINA → NATIVE 1080p PANEL)"))
+        hidpiControl.target = self
+        hidpiControl.action = #selector(hidpiChanged(_:))
+        hidpiControl.segmentDistribution = .fillEqually
+        root.addArrangedSubview(hidpiControl)
+        hidpiControl.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
+
+        hidpiStatusLabel.font = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .medium)
+        hidpiStatusLabel.textColor = .secondaryLabelColor
+        root.addArrangedSubview(hidpiStatusLabel)
+        hidpiStatusLabel.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
         root.addArrangedSubview(makeSectionTitle("HARDWARE PIPE SCALER FILTER (PS_CTRL_1_A)"))
         for (index, preset) in presets.enumerated() {
@@ -469,8 +508,36 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func presetClicked(_ sender: NSButton) { applyPreset(index: sender.tag) }
+    @objc private func hidpiChanged(_ sender: NSSegmentedControl) { applyHiDPI(index: sender.selectedSegment) }
     @objc private func geometryChanged(_ sender: NSSegmentedControl) { applyGeometry(sender.selectedSegment) }
     @objc private func refreshClicked() { refreshStatus() }
+
+    func applyHiDPI(index: Int) {
+        guard hidpiPresets.indices.contains(index) else { return }
+        let p = hidpiPresets[index]
+        if p.width == 0 || p.height == 0 {
+            SharpHiDPIManager.shared().disableHiDPI()
+            SavedProfile.hidpiWidth = 0
+            SavedProfile.hidpiHeight = 0
+            feedbackLabel.stringValue = "✓ Sharp HiDPI disabled — restored direct panel mode."
+            feedbackLabel.textColor = .systemGreen
+            refreshStatus()
+            return
+        }
+
+        var errMsg: NSString?
+        let ok = SharpHiDPIManager.shared().enableHiDPI(withWidth: p.width, height: p.height, error: &errMsg)
+        if ok {
+            SavedProfile.hidpiWidth = p.width
+            SavedProfile.hidpiHeight = p.height
+            feedbackLabel.stringValue = "✓ Sharp HiDPI active: \(p.width)×\(p.height) (2× \(p.width * 2)×\(p.height * 2) → native panel)."
+            feedbackLabel.textColor = .systemGreen
+        } else {
+            feedbackLabel.stringValue = "⚠ Sharp HiDPI error: \(errMsg as String? ?? "unknown error")"
+            feedbackLabel.textColor = .systemOrange
+        }
+        refreshStatus()
+    }
 
     @objc private func fontSmoothingChanged(_ sender: NSSegmentedControl) {
         let lvl = sender.selectedSegment
@@ -532,11 +599,21 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
             geomControl.selectedSegment = st.activeGeom
         }
 
+        let hi = SharpHiDPIManager.shared().currentStatus()
+        hidpiStatusLabel.stringValue = "HiDPI: \(hi.summary)"
+        hidpiStatusLabel.textColor = hi.active ? .systemGreen : .secondaryLabelColor
+        if hi.active, let idx = hidpiPresets.firstIndex(where: { $0.width == hi.logicalWidth && $0.height == hi.logicalHeight }) {
+            hidpiControl.selectedSegment = idx
+        } else if !hi.active {
+            hidpiControl.selectedSegment = 0
+        }
+
         let capsLine = (st.connected && !st.supportsGeometry)
             ? "v1.0.0 kext active — update EFI kext to v1.1.0 & reboot for 1:1 / Integer modes"
             : st.capabilities
 
         detailsView.string = """
+        SharpHiDPI: \(hi.summary)
         HW Caps:    \(capsLine)
         PIPE_SRCSZ: \(st.pipeSrcSz)
         PS_1A:      \(st.ps1a)
@@ -549,22 +626,59 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: SharpScalerWindowController?
     private var statusItem: NSStatusItem?
+    private let startInBackground: Bool
+
+    init(startInBackground: Bool) {
+        self.startInBackground = startInBackground
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let wc = SharpScalerWindowController()
         controller = wc
         setupMenuBar()
-        wc.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
+
+        if startInBackground {
+            NSApp.setActivationPolicy(.accessory)
+            _ = SharpScalerIOKit.apply(filter: SavedProfile.filter, hq: SavedProfile.hq, geometry: SavedProfile.geom)
+            if SavedProfile.hidpiWidth > 0 && SavedProfile.hidpiHeight > 0 {
+                var err: NSString?
+                _ = SharpHiDPIManager.shared().enableHiDPI(
+                    withWidth: SavedProfile.hidpiWidth,
+                    height: SavedProfile.hidpiHeight,
+                    error: &err
+                )
+            }
+            wc.refreshStatus()
+        } else {
+            wc.showWindow(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             if LaunchAgentManager.isEnabled {
                 _ = SharpScalerIOKit.apply(filter: SavedProfile.filter, hq: SavedProfile.hq, geometry: SavedProfile.geom)
+            }
+            if SavedProfile.hidpiWidth > 0 && SavedProfile.hidpiHeight > 0 && SharpHiDPIManager.shared().currentStatus().active {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    var err: NSString?
+                    _ = SharpHiDPIManager.shared().enableHiDPI(
+                        withWidth: SavedProfile.hidpiWidth,
+                        height: SavedProfile.hidpiHeight,
+                        error: &err
+                    )
+                    self?.controller?.refreshStatus()
+                }
+            } else {
                 self?.controller?.refreshStatus()
             }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        SharpHiDPIManager.shared().disableHiDPI()
     }
 
     private func setupMenuBar() {
@@ -574,6 +688,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Open SharpScaler", action: #selector(showPanel), keyEquivalent: "o"))
+        menu.addItem(.separator())
+
+        let hiLabels = [
+            "Sharp HiDPI: Off (Direct)",
+            "Sharp HiDPI: 1280×720 (2×)",
+            "Sharp HiDPI: 1344×756 (2×)",
+            "Sharp HiDPI: 1440×810 (2×)",
+            "Sharp HiDPI: 1536×864 (2×)",
+            "Sharp HiDPI: 1600×900 (2×)"
+        ]
+        for (idx, title) in hiLabels.enumerated() {
+            let mi = NSMenuItem(title: title, action: #selector(menuHiDPI(_:)), keyEquivalent: "")
+            mi.tag = idx
+            mi.target = self
+            menu.addItem(mi)
+        }
         menu.addItem(.separator())
 
         let m1 = NSMenuItem(title: "Filter: Medium 7×5", action: #selector(menuFilter(_:)), keyEquivalent: "")
@@ -606,6 +736,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         controller?.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func menuHiDPI(_ sender: NSMenuItem) {
+        controller?.applyHiDPI(index: sender.tag)
     }
 
     @objc private func menuFilter(_ sender: NSMenuItem) {
@@ -690,8 +824,9 @@ if let exitCode = runCLI(CommandLine.arguments) {
     exit(exitCode)
 }
 
+let startBg = CommandLine.arguments.contains("--background")
 let app = NSApplication.shared
-app.setActivationPolicy(.regular)
-let delegate = AppDelegate()
+app.setActivationPolicy(startBg ? .accessory : .regular)
+let delegate = AppDelegate(startInBackground: startBg)
 app.delegate = delegate
 app.run()

@@ -62,61 +62,154 @@ func makeRoundedPoly(_ pts: [(CGFloat, CGFloat, CGFloat)], scale: CGFloat) -> CG
     return p
 }
 
-/// Builds a single, seamless, designer-grade connected "SS" ligature monogram in brushed-silver 3D.
-/// Uses true cubic Bezier curves with smooth outer loops and crisp machined terminal cuts
-/// (matching the sculptural precision of ConradZn's CZ monogram & LenSMC — no boxy "5" corners).
+/// Builds the exact 2-column architectural "SS" geometric mark from the user's reference:
+/// - Top row: 2 parallel-slanted quarter-turn lobes (smooth vertical-to-slanted curve, crisp right cut, rising bottom edge)
+/// - Middle band: 1 bold continuous diagonal S-spine with exact 180-degree rotational symmetry and G1 tangent-continuous bends
+/// - Bottom row: 2 exact 180-degree rotated lobes
 func makeConnectedSSPaths(scale: CGFloat) -> [CGPath] {
+    // Coordinates in a 1024x1024 top-left-origin design grid (flipped automatically to CGContext)
     func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
         CGPoint(x: x * scale, y: (1024.0 - y) * scale)
     }
 
-    // Build two sculpted, smooth geometric S-ribbons (thick precision stroke converted to clean outline)
-    // seamlessly fused via a continuous diagonal ligature spine — rendered as one unified machined piece!
-    func strokedRibbon(_ path: CGPath, width: CGFloat) -> CGPath {
-        return path.copy(
-            strokingWithWidth: width * scale,
-            lineCap: .butt,
-            lineJoin: .round,
-            miterLimit: 4.0
+    // Centered cleanly inside the 1024x1024 squircle:
+    // X: 236 .. 788 (width = 552, 2 columns of 268 each with a crisp 16px machined seam)
+    // Y: 244 .. 780 (height = 536, perfectly centered around 512)
+    let xL: CGFloat = 236.0
+    let xR: CGFloat = 788.0
+    let totalW: CGFloat = xR - xL // 552
+    let seam: CGFloat = 16.0
+
+    let colW: CGFloat = (totalW - seam) * 0.5 // 268
+    let c1L = xL
+    let c1R = xL + colW
+    let c2L = c1R + seam
+    let c2R = xR
+
+    let yMidTop: CGFloat = 406.0   // top lobes' lower-left sharp tip
+    let yMidBot: CGFloat = 618.0   // bottom lobes' upper-right sharp tip (406 + 618 = 1024)
+    let lobeRise: CGFloat = 40.0   // upward slant across one column width (parallel top & bottom edges)
+    let lobeThick: CGFloat = 122.0 // vertical ribbon thickness of each lobe
+    let curveK: CGFloat = 0.60     // smooth Swiss/Apple curve tension
+
+    // Helper: Top lobe spanning [ax .. bx]
+    // Smooth G1 curve from vertical left tangent at (ax, yMidTop) into the slanted top edge
+    func makeTopLobe(ax: CGFloat, bx: CGFloat) -> CGPath {
+        let w = bx - ax
+        let yRightBot = yMidTop - lobeRise       // 366
+        let yTopRight = yRightBot - lobeThick    // 244
+        let slope = -lobeRise / w                // gently rising upward to the right
+        // Virtual top-left corner where vertical x=ax meets the slanted top edge
+        let vx = ax
+        let vy = yTopRight - slope * w           // = yMidTop - lobeThick = 284
+
+        // Tangent join point on the slanted top edge
+        let rX = w * 0.68
+        let jx = ax + rX
+        let jy = vy + slope * rX
+
+        let path = CGMutablePath()
+        // Bottom-left sharp tip
+        path.move(to: p(ax, yMidTop))
+        // G1 smooth curve: vertical tangent at start, exact slanted-edge tangent at join
+        path.addCurve(
+            to: p(jx, jy),
+            control1: p(ax, yMidTop + curveK * (vy - yMidTop)),
+            control2: p(jx + curveK * (vx - jx), jy + curveK * (vy - jy))
         )
+        // Slanted top edge to top-right corner
+        path.addLine(to: p(bx, yTopRight))
+        // Straight right vertical edge down
+        path.addLine(to: p(bx, yRightBot))
+        // Parallel slanted bottom edge back to sharp bottom-left tip
+        path.addLine(to: p(ax, yMidTop))
+        path.closeSubpath()
+        return path
     }
 
-    // Left S spine: elegant, smooth geometric S centered around x=352, y=476
-    let s1 = CGMutablePath()
-    s1.move(to: p(476, 272))
-    s1.addCurve(to: p(342, 232), control1: p(444, 240), control2: p(398, 232))
-    s1.addCurve(to: p(246, 336), control1: p(274, 232), control2: p(246, 278))
-    s1.addCurve(to: p(358, 444), control1: p(246, 404), control2: p(296, 424))
-    s1.addCurve(to: p(468, 560), control1: p(428, 466), control2: p(468, 496))
-    s1.addCurve(to: p(350, 670), control1: p(468, 632), control2: p(418, 670))
-    s1.addCurve(to: p(214, 624), control1: p(286, 670), control2: p(244, 654))
+    // Helper: Exact 180-degree rotated Bottom lobe spanning [ax .. bx]
+    func makeBottomLobe(ax: CGFloat, bx: CGFloat) -> CGPath {
+        let w = bx - ax
+        let yLeftTop = yMidBot + lobeRise        // 658
+        let yBotLeft = yLeftTop + lobeThick      // 780
+        let slope = -lobeRise / w                // gently rising upward to the right
+        // Virtual bottom-right corner where vertical x=bx meets the slanted bottom edge
+        let vx = bx
+        let vy = yBotLeft + slope * w            // = yMidBot + lobeThick = 740
 
-    // Right S spine: twin geometric S interlocked smoothly on the diagonal, centered around x=672, y=548
-    let s2 = CGMutablePath()
-    s2.move(to: p(810, 400))
-    s2.addCurve(to: p(674, 354), control1: p(780, 370), control2: p(738, 354))
-    s2.addCurve(to: p(556, 464), control1: p(606, 354), control2: p(556, 392))
-    s2.addCurve(to: p(666, 580), control1: p(556, 528), control2: p(596, 558))
-    s2.addCurve(to: p(778, 688), control1: p(728, 600), control2: p(778, 620))
-    s2.addCurve(to: p(682, 792), control1: p(778, 746), control2: p(750, 792))
-    s2.addCurve(to: p(548, 752), control1: p(626, 792), control2: p(580, 784))
+        // Tangent join point on the slanted bottom edge
+        let rX = w * 0.68
+        let jx = bx - rX
+        let jy = vy - slope * rX
 
-    // Seamless diagonal ligature curve whose endpoints terminate cleanly inside the thick spine
-    // of S1 and S2 so zero cap bumps ever protrude outside the inner counters.
-    let ligature = CGMutablePath()
-    ligature.move(to: p(450, 588))
-    ligature.addCurve(to: p(574, 436), control1: p(508, 550), control2: p(516, 474))
-
-    let strokeW: CGFloat = 94.0
-    let o1 = strokedRibbon(s1, width: strokeW)
-    let o2 = strokedRibbon(s2, width: strokeW)
-    let oL = strokedRibbon(ligature, width: 84.0)
-
-    if #available(macOS 13.0, *) {
-        let unified = o1.union(o2).union(oL)
-        return [unified]
+        let path = CGMutablePath()
+        // Top-right sharp tip
+        path.move(to: p(bx, yMidBot))
+        // G1 smooth curve: vertical tangent at start, exact slanted-edge tangent at join
+        path.addCurve(
+            to: p(jx, jy),
+            control1: p(bx, yMidBot + curveK * (vy - yMidBot)),
+            control2: p(jx + curveK * (vx - jx), jy + curveK * (vy - jy))
+        )
+        // Slanted bottom edge to bottom-left corner
+        path.addLine(to: p(ax, yBotLeft))
+        // Straight left vertical edge up
+        path.addLine(to: p(ax, yLeftTop))
+        // Parallel slanted top edge back to sharp top-right tip
+        path.addLine(to: p(bx, yMidBot))
+        path.closeSubpath()
+        return path
     }
-    return [o1, o2, oL]
+
+    // Center continuous diagonal S-spine connecting both columns (100% 180-deg point symmetric)
+    let gapV: CGFloat = 12.0
+    let yBarTopL = yMidTop + gapV           // 418
+    let yBarBotR = yMidBot - gapV           // 606
+    let barThick: CGFloat = 114.0           // matches lobe visual weight
+    // Virtual outer-right and outer-left corners where the diagonals meet the verticals
+    let vRx = xR
+    let vRy = yBarBotR - barThick           // 492
+    let vLx = xL
+    let vLy = yBarTopL + barThick           // 532
+
+    let barSlope = (vRy - yBarTopL) / totalW // +74 / 552 ≈ +0.134 (clean downward diagonal)
+    let bendX: CGFloat = 156.0
+
+    // Upper diagonal tangent join point near right bend
+    let bRx = xR - bendX
+    let bRy = vRy - barSlope * bendX
+    // Lower diagonal tangent join point near left bend
+    let bLx = xL + bendX
+    let bLy = vLy + barSlope * bendX
+
+    let midBar = CGMutablePath()
+    // Sharp top-left tip (forms iconic triangular V-wedge beneath first top lobe)
+    midBar.move(to: p(xL, yBarTopL))
+    // Straight upper diagonal to tangent join
+    midBar.addLine(to: p(bRx, bRy))
+    // G1 smooth outer-right bend into vertical right tangent at bottom-right tip
+    midBar.addCurve(
+        to: p(xR, yBarBotR),
+        control1: p(bRx + curveK * (vRx - bRx), bRy + curveK * (vRy - bRy)),
+        control2: p(xR, yBarBotR + curveK * (vRy - yBarBotR))
+    )
+    // Straight lower diagonal to tangent join
+    midBar.addLine(to: p(bLx, bLy))
+    // G1 smooth outer-left bend into vertical left tangent at top-left tip
+    midBar.addCurve(
+        to: p(xL, yBarTopL),
+        control1: p(bLx + curveK * (vLx - bLx), bLy + curveK * (vLy - bLy)),
+        control2: p(xL, yBarTopL + curveK * (vLy - yBarTopL))
+    )
+    midBar.closeSubpath()
+
+    return [
+        makeTopLobe(ax: c1L, bx: c1R),
+        makeTopLobe(ax: c2L, bx: c2R),
+        midBar,
+        makeBottomLobe(ax: c1L, bx: c1R),
+        makeBottomLobe(ax: c2L, bx: c2R),
+    ]
 }
 
 /// Renders the exact ConradZn PrismUI v3 macOS icon tile:
@@ -229,19 +322,19 @@ func renderPrismV3Icon(pixelSize: Int) -> Data {
     }
     ctx.restoreGState()
 
-    // 4b. Crisp 3D extruded machined side wall (stepped along (+16, -22) vector like LenSMC & ConradZn CZ)
-    let depthSteps = max(4, Int(round(24.0 * scale)))
-    let dxTotal = 16.0 * scale
-    let dyTotal = -22.0 * scale
+    // 4b. Crisp 3D extruded machined side wall (tighter relief matching LenSMC & ConradZn PrismUI v3)
+    let depthSteps = max(4, Int(round(18.0 * scale)))
+    let dxTotal = 9.0 * scale
+    let dyTotal = -16.0 * scale
     for step in stride(from: depthSteps, through: 1, by: -1) {
         let t = CGFloat(step) / CGFloat(depthSteps)
         let ox = dxTotal * t
         let oy = dyTotal * t
-        // Side wall shading: darker at bottom edge, lighter closer to face
-        let shade = 0.25 + (1.0 - t) * 0.14
+        // Side wall shading: crisp cool-slate relief matching LenSMC
+        let shade = 0.24 + (1.0 - t) * 0.12
         ctx.saveGState()
         ctx.translateBy(x: ox, y: oy)
-        ctx.setFillColor(CGColor(colorSpace: cs, components: [shade, shade + 0.01, shade + 0.03, 1.0])!)
+        ctx.setFillColor(CGColor(colorSpace: cs, components: [shade, shade + 0.01, shade + 0.025, 1.0])!)
         for path in shapes {
             ctx.addPath(path)
             ctx.fillPath()
@@ -257,12 +350,12 @@ func renderPrismV3Icon(pixelSize: Int) -> Data {
     ctx.addPath(combined)
     ctx.clip()
 
-    // Brushed metallic silver gradient (bright white-silver top-right -> cool satin silver -> subtle steel lower-left)
+    // Brushed metallic silver gradient (bright white-silver top-right -> cool satin silver -> deeper steel lower-left, matching LenSMC)
     let metalColors = [
         CGColor(colorSpace: cs, components: [252.0/255.0, 253.0/255.0, 255.0/255.0, 1.0])!,
-        CGColor(colorSpace: cs, components: [228.0/255.0, 231.0/255.0, 237.0/255.0, 1.0])!,
-        CGColor(colorSpace: cs, components: [190.0/255.0, 194.0/255.0, 203.0/255.0, 1.0])!,
-        CGColor(colorSpace: cs, components: [148.0/255.0, 152.0/255.0, 162.0/255.0, 1.0])!
+        CGColor(colorSpace: cs, components: [224.0/255.0, 227.0/255.0, 234.0/255.0, 1.0])!,
+        CGColor(colorSpace: cs, components: [182.0/255.0, 186.0/255.0, 196.0/255.0, 1.0])!,
+        CGColor(colorSpace: cs, components: [134.0/255.0, 138.0/255.0, 148.0/255.0, 1.0])!
     ] as CFArray
     let metalGrad = CGGradient(colorsSpace: cs, colors: metalColors, locations: [0.0, 0.36, 0.72, 1.0])!
     ctx.drawLinearGradient(

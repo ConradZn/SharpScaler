@@ -5,13 +5,13 @@
 <h1 align="center">SharpScaler</h1>
 
 <p align="center">
-  <strong>Built-in Sharp HiDPI Engine &amp; Intel Pipe Scaler Lilu plugin for macOS.</strong><br/>
-  Zero-reboot 2× Retina HiDPI on 1080p panels · Intel SKL / KBL / CFL / ICL hardware scaler · Menu Bar &amp; LaunchAgent · macOS 13–26 Tahoe.
+  <strong>PrismUI V3 Native HiDPI &amp; Intel Pipe Scaler Studio for macOS.</strong><br/>
+  Zero-mirroring Native 2× HiDPI for any display · Intel SKL / KBL / CFL / ICL hardware scaler · LenSMC-style Menu Bar Glass Popover &amp; Studio · macOS 13–26 Tahoe.
 </p>
 
 <p align="center">
   <a href="https://conradzn.github.io/SharpScaler/">Website &amp; Guide</a> ·
-  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.2.0</a> ·
+  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v2.0.0</a> ·
   <a href="#hardware-support">Hardware Support</a> ·
   <a href="#installation">Install</a> ·
   <a href="#build-from-source">Build</a>
@@ -32,7 +32,8 @@ When macOS runs a non-HiDPI scaled resolution (such as `1440×810` or `1344×756
 
 By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **SharpScaler** gives you safe, live control over the display scaler without restarting and without conflicting with `WhateverGreen.kext`:
 
-- **Built-in Sharp HiDPI Engine (`SharpScaler.app` v1.2.0)** — Instant, zero-reboot 2× Retina scaling (`1280×720`, `1344×756`, `1440×810`, `1536×864`, `1600×900`) via native `CGVirtualDisplay` mirrored directly onto your native `1920×1080` panel (bypassing blurry 1× upscaling with compact sub-4K surface sizing, no EDID hacks, and automatic clean restore on quit).
+- **Native HiDPI Scaling Engine (`SharpScaler.app` v2.0.0)** — Universal display auto-detection (`VendorID`/`ProductID`, native panel resolution, 16:9 / 16:10 / ultrawide presets) with 1-click Apple-native `DisplayOverrides` (`scale-resolutions` `0x00000001 / 0x00200000`) installation and instant SkyLight `2.0×` HiDPI mode switching — **single framebuffer, zero virtual-display mirroring overhead, optimal for Intel iGPUs**.
+- **PrismUI V3 Studio &amp; Menu Bar Popover** — Built in native SwiftUI matching the `LenSMC` PrismUI V3 visual system (obsidian glass floating popover, bento cards, brushed-silver segmented bars, automatic Dock-icon hiding on close).
 - **Live Filter Switching (`PS_CTRL`)** — Switch between `Medium 7×5` (`0x80000000`), `Edge Enhance` (`0x81000000`), `HQ 7×5 + Edge Enhance` (`0x91000000`), `Bilinear` (`0x81800000`), and hardware **Nearest-Neighbor** (`PS_COEF_SET0/1` on Intel Gen11 Ice Lake).
 - **Pixel-Perfect Geometry (`PS_WIN_POS` / `PS_WIN_SZ`)** — Toggle between `Fullscreen`, **`1:1 Centered` (zero interpolation blur)**, and **`Integer Scale (k×)`** live on the next VBlank (~16 ms).
 - **WhateverGreen-safe** — Resolves `ReadRegister32` / `WriteRegister32` directly via `KernelPatcher::solveSymbol` (never multi-routes them), eliminating Lilu short-jump conflicts with `WhateverGreen.kext`.
@@ -95,7 +96,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 | `-sslogregs` | Include inactive scalers in IORegistry snapshots |
 
 ### 2. Companion App (`SharpScaler.app`)
-1. Download **`SharpScaler-1.2.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
+1. Download **`SharpScaler-2.0.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
 2. Open **SharpScaler** — use Menu Bar, keys **`1`–`5`** (filter), **`F` / `C` / `I`** (geometry), or enable **LaunchAgent auto-apply** so your chosen profile persists across reboots & wake without touching `config.plist`.
 3. Optional CLI usage: `SharpScaler.app/Contents/MacOS/SharpScaler --status` or `--filter edge --geom centered`.
 

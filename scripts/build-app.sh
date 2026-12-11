@@ -17,27 +17,19 @@ fi
 rm -rf "${APP_DIR}"
 mkdir -p "${MACOS_DIR}" "${RES_DIR}"
 
-OBJ_DIR="$(mktemp -d)"
-trap 'rm -rf "${OBJ_DIR}"' EXIT
-
-clang \
-	-O2 \
-	-Wall \
-	-Wextra \
-	-fobjc-arc \
-	-target x86_64-apple-macosx13.0 \
-	-c "${ROOT_DIR}/app/SharpHiDPIBridge.m" \
-	-o "${OBJ_DIR}/SharpHiDPIBridge.o"
-
 swiftc \
 	-O \
 	-target x86_64-apple-macosx13.0 \
-	-import-objc-header "${ROOT_DIR}/app/SharpHiDPIBridge.h" \
+	-framework SwiftUI \
 	-framework Cocoa \
 	-framework CoreGraphics \
 	-framework IOKit \
-	"${ROOT_DIR}/app/SharpScalerApp.swift" \
-	"${OBJ_DIR}/SharpHiDPIBridge.o" \
+	"${ROOT_DIR}/app/PlomaTheme.swift" \
+	"${ROOT_DIR}/app/DisplayEngine.swift" \
+	"${ROOT_DIR}/app/ScalerBridge.swift" \
+	"${ROOT_DIR}/app/MenuBarPopoverView.swift" \
+	"${ROOT_DIR}/app/StudioView.swift" \
+	"${ROOT_DIR}/app/main.swift" \
 	-o "${BIN_PATH}"
 
 ICON_PLIST_ENTRY=""
@@ -74,9 +66,9 @@ ${ICON_PLIST_ENTRY}
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.0</string>
+	<string>2.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHighResolutionCapable</key>

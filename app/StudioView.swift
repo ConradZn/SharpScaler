@@ -28,7 +28,7 @@ struct StudioView: View {
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundColor(PlomaPalette.textPrimary)
 
-                                Text("v2.0")
+                                Text("v2.1")
                                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                     .foregroundColor(PlomaPalette.platinum)
                                     .padding(.horizontal, 6)
@@ -281,6 +281,21 @@ struct StudioView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
+                                    Text("Smart Retina Sharpness Boost")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(PlomaPalette.textPrimary)
+                                    Text("Auto-applies Intel HQ 7×5 + Edge Enhance (0x91000000) & AppleFontSmoothing=0 on 2× HiDPI.")
+                                        .font(.system(size: 10.5))
+                                        .foregroundColor(PlomaPalette.textSecondary)
+                                }
+                                Spacer()
+                                PlomaPillToggle(isOn: bridge.smartRetinaBoost, tint: PlomaPalette.emerald) { on in
+                                    bridge.setSmartRetinaBoost(on)
+                                }
+                            }
+
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text("Start Silently in Menu Bar at Login")
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(PlomaPalette.textPrimary)
@@ -341,13 +356,15 @@ struct StudioView: View {
                         .foregroundColor(isActive ? PlomaPalette.obsidian : PlomaPalette.textPrimary)
                     Spacer()
                     if opt.hasHiDPI {
-                        Text("2× HiDPI")
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .foregroundColor(isActive ? PlomaPalette.obsidian : PlomaPalette.emerald)
+                        Text(opt.isHardwareScaledHiDPI ? "HW PIPE 2×" : "GPU 2×")
+                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                            .foregroundColor(isActive ? PlomaPalette.obsidian : (opt.isHardwareScaledHiDPI ? PlomaPalette.emerald : PlomaPalette.amber))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
                             .background(
-                                (isActive ? PlomaPalette.obsidian.opacity(0.14) : PlomaPalette.emerald.opacity(0.16)),
+                                (isActive
+                                    ? PlomaPalette.obsidian.opacity(0.14)
+                                    : (opt.isHardwareScaledHiDPI ? PlomaPalette.emerald.opacity(0.16) : PlomaPalette.amber.opacity(0.16))),
                                 in: Capsule()
                             )
                     } else if opt.isNative {

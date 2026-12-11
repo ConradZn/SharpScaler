@@ -38,6 +38,7 @@ enum SavedProfile {
     static let kFilter = "savedFilter"
     static let kHq     = "savedHq"
     static let kGeom   = "savedGeom"
+    static let kBoost  = "savedSmartBoost"
 
     static var filter: Int {
         get { defaults.object(forKey: kFilter) as? Int ?? 2 }
@@ -50,6 +51,10 @@ enum SavedProfile {
     static var geom: Int {
         get { defaults.object(forKey: kGeom) as? Int ?? 0 }
         set { defaults.set(newValue, forKey: kGeom) }
+    }
+    static var smartRetinaBoost: Bool {
+        get { defaults.object(forKey: kBoost) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: kBoost) }
     }
 }
 
@@ -245,7 +250,8 @@ final class ScalerBridge: ObservableObject {
     @Published var kext: ScalerKextStatus = .disconnected
     @Published var fontSmoothing: Int = 0
     @Published var launchAtLogin: Bool = false
-    @Published var feedbackText: String = "Select a target UI size or install the Native HiDPI profile for sharp 2× Retina text."
+    @Published var smartRetinaBoost: Bool = true
+    @Published var feedbackText: String = "Select a HW Pipe 2× mode for 0% GPU downscale + hardware HQ Edge Enhance."
     @Published var feedbackIsError: Bool = false
     @Published var isBusy: Bool = false
 
@@ -276,6 +282,7 @@ final class ScalerBridge: ObservableObject {
 
     init() {
         launchAtLogin = LaunchAgentManager.isEnabled
+        smartRetinaBoost = SavedProfile.smartRetinaBoost
         fontSmoothing = FontSmoothingHelper.readLevel()
         refresh()
 
@@ -304,11 +311,55 @@ final class ScalerBridge: ObservableObject {
     func selectResolution(_ option: DisplayResolutionOption) {
         guard let disp = activeDisplay else { return }
         let res = DisplayEngine.switchDisplay(disp.displayID, width: option.width, height: option.height, preferHiDPI: !option.isNative)
-        feedbackText = res.message
+        var msg = res.message
+        if res.ok && smartRetinaBoost {
+            if res.usedHiDPI {
+                if FontSmoothingHelper.writeLevel(0) { fontSmoothing = 0 }
+                if kext.connected {
+                    let kr = SharpScalerIOKit.apply(filter: 2, hq: true, geometry: 0)
+                    if kr.ok { msg += " + HQ 7×5 Edge Enhance & crisp text applied." }
+                } else {
+                    msg += " + crisp Retina text smoothing (0) applied."
+                }
+            } else if kext.connected {
+                _ = SharpScalerIOKit.apply(filter: 2, hq: false)
+            }
+        }
+        feedbackText = msg
         feedbackIsError = !res.ok
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             self.refresh()
         }
+    }
+
+    func setSmartRetinaBoost(_ enabled: Bool) {
+        smartRetinaBoost = enabled
+        SavedProfile.smartRetinaBoost = enabled
+        if enabled {
+            applyOptimalRetinaBoostNow()
+        } else {
+            feedbackText = "Smart Retina Boost paused — manual filter & smoothing control active."
+            feedbackIsError = false
+        }
+    }
+
+    func applyOptimalRetinaBoostNow() {
+        var parts: [String] = []
+        if FontSmoothingHelper.writeLevel(0) {
+            fontSmoothing = 0
+            parts.append("AppleFontSmoothing=0")
+        }
+        if kext.connected {
+            let kr = SharpScalerIOKit.apply(filter: 2, hq: true, geometry: 0)
+            if kr.ok {
+                parts.append("PS_1A=HQ 7×5 + Edge Enhance (0x91000000)")
+            }
+        }
+        feedbackText = parts.isEmpty
+            ? "Retina Boost checked."
+            : "Retina Boost active: " + parts.joined(separator: " · ") + " (reopen apps for crisp text)."
+        feedbackIsError = false
+        refresh()
     }
 
     func setNativeOutput(_ width: Int, _ height: Int) {

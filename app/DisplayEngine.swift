@@ -7,6 +7,7 @@ struct DisplayResolutionOption: Identifiable, Hashable {
     let width: Int
     let height: Int
     let hasHiDPI: Bool
+    let isHardwareScaledHiDPI: Bool
     let isNative: Bool
     let uiScalePercent: Int
     let hidpiBackingMpx: Double
@@ -16,9 +17,10 @@ struct DisplayResolutionOption: Identifiable, Hashable {
 
     var efficiencyTag: String {
         if isNative { return "Native 1×" }
-        if hidpiBackingMpx <= 4.3 { return "iGPU Optimal" }
-        if hidpiBackingMpx <= 5.8 { return "Balanced" }
-        return "High Load"
+        if hasHiDPI && isHardwareScaledHiDPI { return "HW Pipe · 0% GPU" }
+        if hasHiDPI && !isHardwareScaledHiDPI { return "GPU Scaled" }
+        if hidpiBackingMpx <= 4.7 { return "HW Pipe Eligible" }
+        return "GPU Scaled"
     }
 }
 
@@ -102,8 +104,14 @@ final class DisplayEngine {
             let activePH = curMode?.pixelHeight ?? activeH
 
             var hidpiSet = Set<String>()
+            var hwScaledHiDPISet = Set<String>()
             for m in modes where m.width > 0 && m.pixelWidth >= m.width * 2 {
-                hidpiSet.insert("\(m.width)x\(m.height)")
+                let key = "\(m.width)x\(m.height)"
+                hidpiSet.insert(key)
+                // kDisplayModeAcceleratorBackedFlag (0x00400000) == 0 means Intel Hardware Pipe Scaler (PS_1A) does the downscale!
+                if (m.ioFlags & 0x00400000) == 0 {
+                    hwScaledHiDPISet.insert(key)
+                }
             }
             // Also include all valid 2.0x HiDPI modes exposed by SkyLight (even when CGDisplayCopyAllDisplayModes filters non-active 0x00a00001 entries)
             if let getNum = slsGetNum, let getDesc = slsGetDesc {
@@ -122,7 +130,11 @@ final class DisplayEngine {
                         let depth = base.load(fromByteOffset: 16, as: UInt32.self)
                         let density = base.load(fromByteOffset: 208, as: Float.self)
                         if (flags & 0x1) != 0 && depth == 4 && density >= 1.9 && w > 0 && h > 0 {
-                            hidpiSet.insert("\(w)x\(h)")
+                            let key = "\(w)x\(h)"
+                            hidpiSet.insert(key)
+                            if (flags & 0x00400000) == 0 {
+                                hwScaledHiDPISet.insert(key)
+                            }
                         }
                     }
                 }
@@ -134,7 +146,7 @@ final class DisplayEngine {
             )
             let overrideInstalled = hasHiDPIEntries(atPath: overridePath)
 
-            let presets = buildUniversalPresets(nativeW: nativeW, nativeH: nativeH, hidpiSet: hidpiSet)
+            let presets = buildUniversalPresets(nativeW: nativeW, nativeH: nativeH, hidpiSet: hidpiSet, hwScaledSet: hwScaledHiDPISet)
 
             result.append(ConnectedDisplayInfo(
                 displayID: d,
@@ -162,7 +174,7 @@ final class DisplayEngine {
     }
 
     /// Generates clean aspect-ratio-preserving UI resolution options for ANY monitor (16:9, 16:10, 21:9, 4K, 1440p, 1080p).
-    static func buildUniversalPresets(nativeW: Int, nativeH: Int, hidpiSet: Set<String>) -> [DisplayResolutionOption] {
+    static func buildUniversalPresets(nativeW: Int, nativeH: Int, hidpiSet: Set<String>, hwScaledSet: Set<String>) -> [DisplayResolutionOption] {
         let aspect = Double(nativeW) / Double(max(1, nativeH))
         var pairs: [(Int, Int)] = []
 
@@ -206,6 +218,7 @@ final class DisplayEngine {
                 width: w,
                 height: h,
                 hasHiDPI: hidpiSet.contains(key),
+                isHardwareScaledHiDPI: hwScaledSet.contains(key),
                 isNative: isNat,
                 uiScalePercent: pct,
                 hidpiBackingMpx: backingMpx

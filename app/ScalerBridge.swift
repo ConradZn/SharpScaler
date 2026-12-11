@@ -34,7 +34,7 @@ struct ScalerKextStatus {
 }
 
 enum SavedProfile {
-    static let defaults = UserDefaults(suiteName: "org.sharpscaler.SharpScalerApp") ?? .standard
+    static let defaults = UserDefaults.standard
     static let kFilter = "savedFilter"
     static let kHq     = "savedHq"
     static let kGeom   = "savedGeom"

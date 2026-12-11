@@ -184,30 +184,6 @@ struct MenuBarPopoverView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
                 }
 
-                // Quick iGPU Performance Turbo strip
-                HStack(spacing: 8) {
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(bridge.igpuTurbo ? PlomaPalette.emerald : PlomaPalette.amber)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("iGPU Performance Turbo")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(PlomaPalette.textPrimary)
-                        Text(bridge.reduceTransparencyActive ? "Liquid Glass blur OFF · LoDPI speed" : "Cuts animations & Tahoe blur load")
-                            .font(.system(size: 9.5))
-                            .foregroundColor(PlomaPalette.textMuted)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    PlomaPillToggle(isOn: bridge.igpuTurbo, tint: PlomaPalette.emerald) { on in
-                        bridge.setIGPUTurbo(on)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(PlomaPalette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
-
                 // Footer Actions (matching LenSMC: Open Studio + Refresh + Quit)
                 HStack(spacing: 7) {
                     Button(action: onOpenStudio) {

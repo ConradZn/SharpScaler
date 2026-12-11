@@ -290,45 +290,6 @@ struct StudioView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text("iGPU Performance Turbo (LoDPI-Speed HiDPI)")
-                                            .font(.system(size: 12, weight: .semibold))
-                                            .foregroundColor(PlomaPalette.textPrimary)
-                                        if bridge.reduceTransparencyActive {
-                                            Text("BLUR OFF")
-                                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                                                .foregroundColor(PlomaPalette.emerald)
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 1.5)
-                                                .background(PlomaPalette.emerald.opacity(0.15), in: Capsule())
-                                        }
-                                    }
-                                    Text("Disables heavy WindowServer animations, Dock genie & Tahoe Solarium glass blur for smooth UHD 620 FPS.")
-                                        .font(.system(size: 10.5))
-                                        .foregroundColor(PlomaPalette.textSecondary)
-                                }
-                                Spacer()
-                                if !bridge.reduceTransparencyActive {
-                                    Button {
-                                        bridge.openAccessibilityDisplay()
-                                    } label: {
-                                        Text("Blur Setting")
-                                            .font(.system(size: 10.5, weight: .semibold))
-                                            .foregroundColor(PlomaPalette.amber)
-                                            .padding(.horizontal, 9)
-                                            .padding(.vertical, 5)
-                                            .background(PlomaPalette.amber.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(PlomaPalette.amber.opacity(0.32), lineWidth: 0.8))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                PlomaPillToggle(isOn: bridge.igpuTurbo, tint: PlomaPalette.emerald) { on in
-                                    bridge.setIGPUTurbo(on)
-                                }
-                            }
-
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
                                     Text("Smart Retina Sharpness Boost")
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(PlomaPalette.textPrimary)

@@ -39,7 +39,6 @@ enum SavedProfile {
     static let kHq     = "savedHq"
     static let kGeom   = "savedGeom"
     static let kBoost  = "savedSmartBoost"
-    static let kTurbo  = "savedIGPUTurbo"
 
     static var filter: Int {
         get { defaults.object(forKey: kFilter) as? Int ?? 2 }
@@ -56,10 +55,6 @@ enum SavedProfile {
     static var smartRetinaBoost: Bool {
         get { defaults.object(forKey: kBoost) as? Bool ?? true }
         set { defaults.set(newValue, forKey: kBoost) }
-    }
-    static var igpuTurbo: Bool {
-        get { defaults.bool(forKey: kTurbo) }
-        set { defaults.set(newValue, forKey: kTurbo) }
     }
 }
 
@@ -88,68 +83,6 @@ enum IntelGPUTelemetry {
         let gartBytes = (stats["gartUsedBytes"] as? NSNumber)?.int64Value
         let gartMB = gartBytes.map { Int($0 / (1024 * 1024)) }
         return Snapshot(utilizationPercent: util, gartUsedMB: gartMB)
-    }
-}
-
-enum CompositorOptimizer {
-    static var isReduceTransparencyOn: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-    }
-
-    static var isReduceMotionOn: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    }
-
-    private static func run(_ path: String, _ args: [String]) {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        p.standardOutput = Pipe()
-        p.standardError = Pipe()
-        try? p.run()
-        p.waitUntilExit()
-    }
-
-    /// Cuts macOS WindowServer & Tahoe Liquid Glass compositor overhead so 2x HiDPI feels as responsive as 1x LoDPI.
-    static func apply(enabled: Bool) -> (reduceTransparencyApplied: Bool, message: String) {
-        if enabled {
-            run("/usr/bin/defaults", ["write", "-g", "NSAutomaticWindowAnimationsEnabled", "-bool", "false"])
-            run("/usr/bin/defaults", ["write", "-g", "NSWindowResizeTime", "-float", "0.001"])
-            run("/usr/bin/defaults", ["write", "-g", "com.apple.SwiftUI.DisableSolarium", "-bool", "true"])
-            run("/usr/bin/defaults", ["write", "com.apple.dock", "expose-animation-duration", "-float", "0.08"])
-            run("/usr/bin/defaults", ["write", "com.apple.dock", "mineffect", "-string", "scale"])
-            run("/usr/bin/defaults", ["write", "com.apple.dock", "launchanim", "-bool", "false"])
-            run("/usr/bin/defaults", ["write", "com.apple.dock", "autohide-time-modifier", "-float", "0.15"])
-            run("/usr/bin/defaults", ["write", "com.apple.finder", "DisableAllAnimations", "-bool", "true"])
-            // Best-effort Reduce Transparency / Motion (macOS TCC may still require System Settings toggle)
-            run("/usr/bin/defaults", ["write", "com.apple.universalaccess", "reduceTransparency", "-bool", "true"])
-            run("/usr/bin/defaults", ["write", "com.apple.universalaccess", "reduceMotion", "-bool", "true"])
-            run("/usr/bin/killall", ["Dock"])
-            let rtOn = isReduceTransparencyOn
-            if rtOn {
-                return (true, "iGPU Turbo active: instant animations, Solarium off & Reduce Transparency ON.")
-            } else {
-                return (false, "iGPU Turbo active (animations + Dock + Solarium). Enable Reduce Transparency in Accessibility for max UHD 620 speed.")
-            }
-        } else {
-            run("/usr/bin/defaults", ["delete", "-g", "NSAutomaticWindowAnimationsEnabled"])
-            run("/usr/bin/defaults", ["delete", "-g", "NSWindowResizeTime"])
-            run("/usr/bin/defaults", ["delete", "com.apple.dock", "expose-animation-duration"])
-            run("/usr/bin/defaults", ["write", "com.apple.dock", "mineffect", "-string", "genie"])
-            run("/usr/bin/defaults", ["delete", "com.apple.dock", "launchanim"])
-            run("/usr/bin/defaults", ["delete", "com.apple.dock", "autohide-time-modifier"])
-            run("/usr/bin/defaults", ["delete", "com.apple.finder", "DisableAllAnimations"])
-            run("/usr/bin/defaults", ["write", "com.apple.universalaccess", "reduceTransparency", "-bool", "false"])
-            run("/usr/bin/defaults", ["write", "com.apple.universalaccess", "reduceMotion", "-bool", "false"])
-            run("/usr/bin/killall", ["Dock"])
-            return (true, "iGPU Turbo disabled — restored default macOS compositor animations.")
-        }
-    }
-
-    static func openAccessibilityDisplaySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?Seeing_Display") {
-            NSWorkspace.shared.open(url)
-        }
     }
 }
 
@@ -346,8 +279,6 @@ final class ScalerBridge: ObservableObject {
     @Published var fontSmoothing: Int = 0
     @Published var launchAtLogin: Bool = false
     @Published var smartRetinaBoost: Bool = true
-    @Published var igpuTurbo: Bool = false
-    @Published var reduceTransparencyActive: Bool = false
     @Published var igpuPercent: Int? = nil
     @Published var igpuVramMB: Int? = nil
     @Published var feedbackText: String = "Select a HW Pipe 2× mode for 0% GPU downscale + hardware HQ Edge Enhance."
@@ -382,7 +313,6 @@ final class ScalerBridge: ObservableObject {
     init() {
         launchAtLogin = LaunchAgentManager.isEnabled
         smartRetinaBoost = SavedProfile.smartRetinaBoost
-        igpuTurbo = SavedProfile.igpuTurbo
         fontSmoothing = FontSmoothingHelper.readLevel()
         refresh()
     }
@@ -407,7 +337,6 @@ final class ScalerBridge: ObservableObject {
         let list = DisplayEngine.enumerateDisplays()
         let kst = SharpScalerIOKit.readStatus()
         let gpu = IntelGPUTelemetry.read()
-        let rt = CompositorOptimizer.isReduceTransparencyOn
         DispatchQueue.main.async {
             self.displays = list
             if !list.contains(where: { $0.displayID == self.selectedDisplayID }), let first = list.first {
@@ -416,26 +345,8 @@ final class ScalerBridge: ObservableObject {
             self.kext = kst
             self.igpuPercent = gpu.utilizationPercent
             self.igpuVramMB = gpu.gartUsedMB
-            self.reduceTransparencyActive = rt
             self.launchAtLogin = LaunchAgentManager.isEnabled
         }
-    }
-
-    func setIGPUTurbo(_ enabled: Bool) {
-        igpuTurbo = enabled
-        SavedProfile.igpuTurbo = enabled
-        DispatchQueue.global(qos: .userInitiated).async {
-            let res = CompositorOptimizer.apply(enabled: enabled)
-            DispatchQueue.main.async {
-                self.feedbackText = res.message
-                self.feedbackIsError = false
-                self.refresh()
-            }
-        }
-    }
-
-    func openAccessibilityDisplay() {
-        CompositorOptimizer.openAccessibilityDisplaySettings()
     }
 
     func selectResolution(_ option: DisplayResolutionOption) {

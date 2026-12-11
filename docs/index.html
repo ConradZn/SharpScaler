@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="cs" data-theme="dark" data-resolved-theme="dark">
+<html lang="en" data-theme="dark" data-resolved-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SharpScaler — Intel Pipe Scaler Control pro macOS</title>
-  <meta name="description" content="Lilu kext a nativní macOS aplikace pro hardwarové ovládání Intel Pipe Scaleru (KBL/CFL/ICL), 1:1 pixel-perfect geometrie a Gen11 Nearest-Neighbor na macOS 13–26 Tahoe." />
+  <title>SharpScaler — Intel Pipe Scaler Control for macOS</title>
+  <meta name="description" content="Lilu kernel plugin and native macOS control app for Intel Pipe Scaler / Panel Fitter (SKL/KBL/CFL/ICL), 1:1 pixel-perfect geometry, and Gen11 Nearest-Neighbor on macOS 13–26 Tahoe." />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3d5" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3d5" />
   <meta name="theme-color" content="#060910" />
@@ -411,9 +411,9 @@
       </a>
       <nav class="nav-right">
         <a class="nav-link" href="#pipeline">Pipeline</a>
-        <a class="nav-link" href="#hardware">iGPU podpora</a>
-        <a class="nav-link" href="#modes">Režimy</a>
-        <a class="nav-link" href="#install">Instalace</a>
+        <a class="nav-link" href="#hardware">Hardware</a>
+        <a class="nav-link" href="#modes">Modes</a>
+        <a class="nav-link" href="#install">Install</a>
         <a class="github-pill" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">GitHub ↗</a>
       </nav>
     </header>
@@ -423,56 +423,56 @@
     <section class="hero">
       <img class="hero-icon" src="./assets/icon.png?v=3d5" alt="SharpScaler PrismUI v3 Icon" />
       <div class="badge"><span class="badge-dot"></span> macOS 13–26 Tahoe · Intel SKL / KBL / CFL / ICL · Lilu Plugin</div>
-      <h1>Ovládání <span class="grad-text">Intel Pipe Scaleru</span> přímo v hardwaru</h1>
+      <h1>Hardware <span class="grad-text">Intel Pipe Scaler</span> Control for macOS</h1>
       <p class="hero-sub">
-        Čistý Lilu kext (<code>SharpScaler.kext</code>) a nativní Menu Bar aplikace (<code>SharpScaler.app</code>)
-        pro VBlank-synchronizované přepínání filtrů (<code>PS_CTRL</code>), pixel-perfect <strong>1:1 Centered</strong> &amp;
-        <strong>Integer Scale</strong> geometrie na všech 3 pipes a Gen11 <strong>Nearest-Neighbor</strong> koeficientů — bez konfliktu s WhateverGreen.
+        Lightweight Lilu kernel plugin (<code>SharpScaler.kext</code>) and native Menu Bar app (<code>SharpScaler.app</code>)
+        for VBlank-synchronized filter switching (<code>PS_CTRL</code>), pixel-perfect <strong>1:1 Centered</strong> &amp;
+        <strong>Integer Scale</strong> geometry across all 3 display pipes, and Gen11 <strong>Nearest-Neighbor</strong> coefficients — completely WhateverGreen-safe.
       </p>
       <div class="cta-row">
-        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/latest" target="_blank" rel="noreferrer">Stáhnout v1.1.0</a>
-        <a class="btn-secondary" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">Zdrojový kód na GitHubu</a>
+        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/latest" target="_blank" rel="noreferrer">Download v1.1.0</a>
+        <a class="btn-secondary" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">View on GitHub</a>
       </div>
-      <div class="meta-note">x86_64 · WhateverGreen-safe · kill-switch -ssoff · 0 % overhead v Release</div>
+      <div class="meta-note">x86_64 · WhateverGreen-safe · kill-switch -ssoff · zero overhead in Release</div>
     </section>
 
     <section id="pipeline" class="section">
-      <div class="section-eyebrow">Jak to funguje</div>
-      <h2 class="section-title">Cesta pixelů v Intel Display Engine</h2>
+      <div class="section-eyebrow">How It Works</div>
+      <h2 class="section-title">Inside the Intel Display Engine Pipeline</h2>
       <p class="section-desc">
-        Při non-HiDPI škálování (např. <code>1440×810</code> na <code>1920×1080</code> panelu) renderuje macOS lehký 1× framebuffer
-        bez 2× HiDPI GPU zátěže a roztažení na panel přebírá hardwarový <strong>Pipe Scaler (<code>PS_1A</code>)</strong>.
+        In non-HiDPI scaled modes (e.g. <code>1440×810</code> on a <code>1920×1080</code> panel), macOS renders a lightweight 1× framebuffer
+        without 2× HiDPI GPU overhead and delegates full-panel upscaling to the hardware <strong>Pipe Scaler (<code>PS_1A</code>)</strong>.
       </p>
 
       <div class="card">
         <div class="pipeline">
           <div class="pipe-step">
-            <strong>1. Framebuffer v RAM</strong>
+            <strong>1. Framebuffer in RAM</strong>
             <span class="reg">PIPE_SRCSZ_A · 0x6001C</span>
-            <p>Skutečné rozlišení renderu (např. <code>1440×810</code>). Screenshoty v macOS snímají obraz už v tomto kroku.</p>
+            <p>Actual scanout render size (e.g. <code>1440×810</code>). macOS screenshots capture the image at this stage.</p>
           </div>
           <div class="pipe-step">
-            <strong>2. Hardwarový Pipe Scaler</strong>
+            <strong>2. Hardware Pipe Scaler</strong>
             <span class="reg">PS_CTRL_1_A · 0x68180</span>
-            <p>macOS nastavuje měkký <code>0x80000000</code> (<code>medium-7x5</code>). SharpScaler mění filtr, HQ mód i Gen11 koeficienty.</p>
+            <p>macOS locks this to soft <code>0x80000000</code> (<code>medium-7x5</code>). SharpScaler overrides filter bits, HQ mode, and Gen11 coefficients.</p>
           </div>
           <div class="pipe-step">
-            <strong>3. Výstupní okno &amp; VBlank latch</strong>
+            <strong>3. Output Window &amp; VBlank Latch</strong>
             <span class="reg">PS_WIN_POS (0x68170) / SZ (0x68174)</span>
-            <p>Zápis <code>PS_CTRL → PS_WIN_POS → PS_WIN_SZ</code> armuje double-buffered změnu atomicky na dalším VBlanku (~16 ms).</p>
+            <p>After evading the VBlank boundary via <code>PIPE_DSL</code>, writing <code>PS_CTRL → PS_WIN_POS → PS_WIN_SZ</code> latches atomically on the next VBlank (~16 ms).</p>
           </div>
         </div>
         <div class="callout">
-          <strong>Poznámka ke screenshotům:</strong> macOS <code>Cmd+Shift+4</code> zachytává surový framebuffer v kroku 1 (před Pipe Scalerem). Vizuální efekt filtrů i 1:1 geometrie vidíš přímo na fyzickém panelu.
+          <strong>Why screenshots won't show scaler changes:</strong> macOS <code>Cmd+Shift+4</code> captures the raw framebuffer in Stage 1 (before the hardware Pipe Scaler). Filter and 1:1 geometry changes happen downstream on the physical panel scanout.
         </div>
       </div>
     </section>
 
     <section id="hardware" class="section">
-      <div class="section-eyebrow">Podporované Intel iGPU</div>
-      <h2 class="section-title">Reálné možnosti Gen9.5 (UHD 620) vs. Gen11 (Ice Lake)</h2>
+      <div class="section-eyebrow">Supported Intel iGPUs</div>
+      <h2 class="section-title">Gen9 / Gen9.5 (UHD 620) vs. Gen11 (Ice Lake) Capabilities</h2>
       <p class="section-desc">
-        Plugin automaticky rozpozná aktivní framebuffer kext a zpřístupní jen ty funkce, které daný křemík fyzicky podporuje.
+        SharpScaler automatically detects the active Intel framebuffer kext and exposes only the hardware features supported by that silicon.
       </p>
 
       <div class="table-wrap">
@@ -481,7 +481,7 @@
             <tr>
               <th>Intel iGPU</th>
               <th>macOS Framebuffer Kext</th>
-              <th>PS_CTRL filtry</th>
+              <th>PS_CTRL Filters</th>
               <th>1:1 Centered / Integer k×</th>
               <th>Nearest-Neighbor (PS_COEF)</th>
             </tr>
@@ -491,92 +491,92 @@
               <td>Skylake (Gen9)</td>
               <td><code>AppleIntelSKLGraphicsFramebuffer</code></td>
               <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Ano (pixel-perfect)</td>
-              <td class="warn">Ne (HW limit Gen9)</td>
+              <td class="ok">Yes (pixel-perfect)</td>
+              <td class="warn">No (Gen9 HW limit)</td>
             </tr>
             <tr>
               <td>Kaby Lake (Gen9.5)</td>
               <td><code>AppleIntelKBLGraphicsFramebuffer</code></td>
               <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Ano (pixel-perfect)</td>
-              <td class="warn">Ne (HW limit Gen9.5)</td>
+              <td class="ok">Yes (pixel-perfect)</td>
+              <td class="warn">No (Gen9.5 HW limit)</td>
             </tr>
             <tr>
               <td>Coffee / Whiskey Lake (UHD 620)</td>
               <td><code>AppleIntelCFLGraphicsFramebuffer</code></td>
               <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Ano (pixel-perfect)</td>
-              <td class="warn">Ne (HW limit Gen9.5)</td>
+              <td class="ok">Yes (pixel-perfect)</td>
+              <td class="warn">No (Gen9.5 HW limit)</td>
             </tr>
             <tr>
               <td>Ice Lake (Gen11, 10th Gen)</td>
               <td><code>AppleIntelICLLPGraphicsFramebuffer</code></td>
               <td class="ok">Medium / Edge / Bilinear</td>
-              <td class="ok">Ano (pixel-perfect)</td>
-              <td class="ok">Ano (17×7 koeficienty)</td>
+              <td class="ok">Yes (pixel-perfect)</td>
+              <td class="ok">Yes (17×7 coefficients)</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="callout">
-        <strong>Férová poznámka pro UHD 620 (Gen9.5):</strong> Intel přidal programovatelné tabulky <code>PS_COEF_SET0/1</code> (pravý hardwarový Nearest-Neighbor) až od Gen10/Gen11 (Ice Lake). Na UHD 620 jsou všechny vestavěné filtry v <code>PS_CTRL</code> interpolační; největší viditelný skok na UHD 620 přináší režim <strong>1:1 Vycentrované</strong>, <strong>Integer Scale (k×)</strong> a doladění <strong><code>AppleFontSmoothing</code></strong>.
+        <strong>Hardware note for UHD 620 (Gen9/9.5):</strong> Intel introduced programmable <code>PS_COEF_SET0/1</code> coefficient tables starting with Gen10/Gen11 (Ice Lake). On Gen9/9.5 (UHD 620), all built-in <code>PS_CTRL</code> filters are interpolating; for crisp zero-blur pixels on UHD 620, use <strong>1:1 Centered</strong>, <strong>Integer Scale (k×)</strong>, and tune <strong><code>AppleFontSmoothing</code></strong> directly in <code>SharpScaler.app</code>.
       </div>
     </section>
 
     <section id="modes" class="section">
-      <div class="section-eyebrow">Vysvětlivky režimů</div>
-      <h2 class="section-title">Živé přepínání bez restartu a bez sudo</h2>
+      <div class="section-eyebrow">Scaler Modes</div>
+      <h2 class="section-title">Live Switching Without Reboots or sudo</h2>
       <p class="section-desc">
-        <code>SharpScaler.app</code> komunikuje s kextem přes whitelistovaný <code>IOService::setProperties</code> — klávesami <code>1–5</code> přepínáš filtr a klávesami <code>F / C / I</code> geometrii během jednoho snímku.
+        <code>SharpScaler.app</code> talks to the kext via a strictly whitelisted <code>IOService::setProperties</code> interface — press <code>1–5</code> for filters and <code>F / C / I</code> for output geometry with instant VBlank application.
       </p>
 
       <div class="grid-3">
         <div class="card">
-          <span class="card-tag">0x80000000 · Klávesa 1</span>
+          <span class="card-tag">0x80000000 · Key 1</span>
           <h3>Medium 7×5</h3>
-          <p>Výchozí macOS filtr (<code>PS_FILTER_MEDIUM</code>, bity <code>24:23 = 00</code>). Vyhlazující 7×5 polyfázová interpolace.</p>
+          <p>Default macOS filter (<code>PS_FILTER_MEDIUM</code>, bits <code>24:23 = 00</code>). Standard smoothing 7×5 polyphase interpolation.</p>
         </div>
         <div class="card">
-          <span class="card-tag violet">0x81000000 · Klávesa 2</span>
+          <span class="card-tag violet">0x81000000 · Key 2</span>
           <h3>Edge Enhance</h3>
-          <p>Hardwarové ostření hran (<code>PS_FILTER_EDGE_ENHANCE</code>, bity <code>24:23 = 10</code>) v dynamickém režimu.</p>
+          <p>Enables Intel's hardware edge-enhancing filter (<code>PS_FILTER_EDGE_ENHANCE</code>, bits <code>24:23 = 10</code>) in dynamic scaler mode.</p>
         </div>
         <div class="card">
-          <span class="card-tag violet">0x91000000 · Klávesa 3</span>
+          <span class="card-tag violet">0x91000000 · Key 3</span>
           <h3>HQ 7×5 + Edge Enhance</h3>
-          <p>Vynutí High-Quality 7×5 scaler (<code>PS_SCALER_MODE_HQ</code>, bit <code>28 = 1</code>) spolu s <code>Edge Enhance</code> (Gen9.5).</p>
+          <p>Forces High-Quality 7×5 mode (<code>PS_SCALER_MODE_HQ</code>, bit <code>28 = 1</code>) combined with <code>Edge Enhance</code> on Gen9/9.5.</p>
         </div>
         <div class="card">
-          <span class="card-tag">0x81800000 · Klávesa 4</span>
-          <h3>Bilinear (A/B test)</h3>
-          <p>Jednoduchý 2×2 bilineární filtr (<code>PS_FILTER_BILINEAR</code>, bity <code>24:23 = 11</code>) pro rychlé vizuální porovnání.</p>
+          <span class="card-tag">0x81800000 · Key 4</span>
+          <h3>Bilinear (A/B Test)</h3>
+          <p>Switches to simple 2×2 bilinear interpolation (<code>PS_FILTER_BILINEAR</code>, bits <code>24:23 = 11</code>) for direct visual comparison.</p>
         </div>
         <div class="card">
-          <span class="card-tag green">0x80800000 · Klávesa 5 (ICL)</span>
+          <span class="card-tag green">0x80800000 · Key 5 (ICL)</span>
           <h3>Nearest-Neighbor (Gen11)</h3>
-          <p>Naprogramuje 17 fází × 7 tapů (<code>0x0800</code> / <code>0x3000</code>) do <code>PS_COEF_SET0/1</code> a zapne <code>PS_FILTER_PROGRAMMED</code>.</p>
+          <p>Programs 17 phases × 7 taps (<code>0x0800</code> / <code>0x3000</code>) into <code>PS_COEF_SET0/1</code> and selects <code>PS_FILTER_PROGRAMMED</code>.</p>
         </div>
         <div class="card">
-          <span class="card-tag orange">F / C / I · Geometrie</span>
+          <span class="card-tag orange">F / C / I · Geometry</span>
           <h3>1:1 Centered &amp; Integer k×</h3>
-          <p>Přepočítá <code>PS_WIN_POS</code> a <code>PS_WIN_SZ</code> na přesný 1:1 nebo celočíselný <code>k×</code> výstup vycentrovaný na panelu bez rozmazání.</p>
+          <p>Computes centered <code>PS_WIN_POS</code> and <code>PS_WIN_SZ</code> for exact 1:1 or integer <code>k×</code> panel output with zero interpolation blur.</p>
         </div>
       </div>
     </section>
 
     <section id="install" class="section">
-      <div class="section-eyebrow">OpenCore &amp; Diagnostika</div>
-      <h2 class="section-title">Instalace, boot-args a kill-switch</h2>
+      <div class="section-eyebrow">OpenCore &amp; Diagnostics</div>
+      <h2 class="section-title">Installation, Boot-Args &amp; Kill-Switch</h2>
       <p class="section-desc">
-        SharpScaler nikdy neroutuje <code>ReadRegister32</code> ani <code>WriteRegister32</code> — volá je přímo přes <code>solveSymbol</code>, takže nedochází ke konfliktu s <code>WhateverGreen.kext</code>.
+        SharpScaler never multi-routes <code>ReadRegister32</code> or <code>WriteRegister32</code> — it resolves them directly via <code>KernelPatcher::solveSymbol</code>, ensuring 100% compatibility with <code>WhateverGreen.kext</code>.
       </p>
 
       <div class="grid-2">
         <div class="card">
           <span class="card-tag green">1. OpenCore Kernel → Add</span>
-          <h3>Vlož za Lilu a WhateverGreen</h3>
-          <p>Zkopíruj <code>SharpScaler.kext</code> do <code>EFI/OC/Kexts/</code>:</p>
+          <h3>Place After Lilu and WhateverGreen</h3>
+          <p>Copy <code>SharpScaler.kext</code> into <code>EFI/OC/Kexts/</code>:</p>
           <pre>&lt;dict&gt;
   &lt;key&gt;Arch&lt;/key&gt;&lt;string&gt;x86_64&lt;/string&gt;
   &lt;key&gt;BundlePath&lt;/key&gt;&lt;string&gt;SharpScaler.kext&lt;/string&gt;
@@ -588,16 +588,16 @@
         </div>
 
         <div class="card">
-          <span class="card-tag">2. NVRAM boot-args &amp; IORegistry</span>
-          <h3>Bezpečnostní kill-switch &amp; živý stav</h3>
-          <p>Bez argumentů je plugin pasivní (read-only). <code>-ssoff</code> jej okamžitě zcela vypne.</p>
-          <pre>-ssoff         # Kill-switch (vypne vše)
+          <span class="card-tag">2. NVRAM Boot-Args &amp; Live Status</span>
+          <h3>Kill-Switch &amp; No-sudo Telemetry</h3>
+          <p>Read-only by default without boot-args. Add <code>-ssoff</code> to disable everything immediately.</p>
+          <pre>-ssoff         # Kill-switch (disables all hooks &amp; MMIO)
 ssfilter=2     # 0=off 1=med 2=edge 3=bilin 4=nn(ICL)
 ssgeom=0       # 0=full 1=1:1-centered 2=integer
--sshq          # HQ 7×5 (Gen9.5)
--ssdryrun      # Pouze čtení registrů
+-sshq          # Force HQ 7×5 (Gen9/9.5)
+-ssdryrun      # Read-only diagnostics only
 
-# Živá kontrola bez sudo:
+# Live MMIO state without sudo:
 ioreg -rc SharpScaler -w 0</pre>
         </div>
       </div>

@@ -46,7 +46,7 @@ cat > "${PLIST_PATH}" <<EOF
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>cs</string>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>SharpScaler</string>
 ${ICON_PLIST_ENTRY}

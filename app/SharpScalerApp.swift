@@ -12,6 +12,7 @@ struct ScalerStatus {
     let activeFilter: Int
     let activeHq: Bool
     let activeGeom: Int
+    let supportsGeometry: Bool
     let supportsNearestCoef: Bool
 }
 
@@ -96,6 +97,7 @@ final class SharpScalerIOKit {
                 activeFilter: 0,
                 activeHq: false,
                 activeGeom: 0,
+                supportsGeometry: false,
                 supportsNearestCoef: false
             )
         }
@@ -115,12 +117,14 @@ final class SharpScalerIOKit {
                 activeFilter: 0,
                 activeHq: false,
                 activeGeom: 0,
+                supportsGeometry: false,
                 supportsNearestCoef: false
             )
         }
 
         let version = dict["VersionInfo"] as? String ?? "?"
         let capabilities = dict["SS_Capabilities"] as? String ?? "-"
+        let supportsGeometry = (dict["SS_Capabilities"] as? String) != nil
         let config = dict["SS_Config"] as? String ?? "-"
         let pipeSrcSz = dict["SS_PipeSrcSz"] as? String ?? "-"
         let ps1a = dict["SS_Ps1A"] as? String ?? "-"
@@ -151,6 +155,7 @@ final class SharpScalerIOKit {
             activeFilter: activeFilter,
             activeHq: activeHq,
             activeGeom: activeGeom,
+            supportsGeometry: supportsGeometry,
             supportsNearestCoef: supportsNearestCoef
         )
     }
@@ -187,6 +192,12 @@ final class SharpScalerIOKit {
         }
         if kr == kIOReturnUnsupported {
             return (false, "Nearest-Neighbor COEF requires Intel Gen11 Ice Lake (0x\(hex)).")
+        }
+        if kr == kIOReturnBadArgument {
+            if geometry != nil {
+                return (false, "Requires SharpScaler.kext v1.1.0+ in EFI (replace kext & reboot).")
+            }
+            return (false, "Invalid argument rejected by kext (0x\(hex)).")
         }
         if kr == kIOReturnNotPermitted || kr == kIOReturnNotPrivileged {
             return (false, "Rejected by permissions or -ssoff kill-switch (0x\(hex)).")
@@ -510,12 +521,23 @@ final class SharpScalerWindowController: NSWindowController, NSWindowDelegate {
             btn.state = isCurrent ? .on : .off
         }
 
+        geomControl.setEnabled(st.connected, forSegment: 0)
+        geomControl.setEnabled(st.connected && st.supportsGeometry, forSegment: 1)
+        geomControl.setEnabled(st.connected && st.supportsGeometry, forSegment: 2)
+        geomControl.toolTip = (st.connected && !st.supportsGeometry)
+            ? "1:1 Centered & Integer k× require SharpScaler.kext v1.1.0+ in EFI (reboot after updating kext)"
+            : nil
+
         if st.connected && st.activeGeom >= 0 && st.activeGeom < geomControl.segmentCount {
             geomControl.selectedSegment = st.activeGeom
         }
 
+        let capsLine = (st.connected && !st.supportsGeometry)
+            ? "v1.0.0 kext active — update EFI kext to v1.1.0 & reboot for 1:1 / Integer modes"
+            : st.capabilities
+
         detailsView.string = """
-        HW Caps:    \(st.capabilities)
+        HW Caps:    \(capsLine)
         PIPE_SRCSZ: \(st.pipeSrcSz)
         PS_1A:      \(st.ps1a)
         Applied:    \(st.applied)

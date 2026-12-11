@@ -214,11 +214,13 @@ final class DisplayEngine {
                     memset(base, 0, Int(descLen))
                     getDesc(displayID, i, base, descLen)
                     let modeNumber = base.load(fromByteOffset: 0, as: UInt32.self)
+                    let flags = base.load(fromByteOffset: 4, as: UInt32.self)
                     let w = Int(base.load(fromByteOffset: 8, as: UInt32.self))
                     let h = Int(base.load(fromByteOffset: 12, as: UInt32.self))
                     let depth = base.load(fromByteOffset: 16, as: UInt32.self)
                     let density = base.load(fromByteOffset: 208, as: Float.self)
-                    guard w == width, h == height, depth == 4 else { return }
+                    // Require kDisplayModeValidFlag (bit 0 = 0x1) so invalid 0x80000000 modes never block switching
+                    guard (flags & 0x1) != 0, w == width, h == height, depth == 4 else { return }
                     if density >= 1.9 && bestHiMode < 0 {
                         bestHiMode = Int32(modeNumber)
                     } else if density < 1.9 && bestLoMode < 0 {
@@ -227,12 +229,14 @@ final class DisplayEngine {
                 }
             }
 
-            let chosen = preferHiDPI ? (bestHiMode >= 0 ? bestHiMode : bestLoMode) : (bestLoMode >= 0 ? bestLoMode : bestHiMode)
-            let isHi = (chosen >= 0 && chosen == bestHiMode)
-            if chosen >= 0 {
+            let candidates: [(Int32, Bool)] = preferHiDPI
+                ? [(bestHiMode, true), (bestLoMode, false)]
+                : [(bestLoMode, false), (bestHiMode, true)]
+
+            for (modeNum, isHi) in candidates where modeNum >= 0 {
                 var cfg: CGDisplayConfigRef?
                 if CGBeginDisplayConfiguration(&cfg) == .success, let c = cfg {
-                    _ = cfgMode(c, displayID, chosen)
+                    _ = cfgMode(c, displayID, modeNum)
                     let err = CGCompleteDisplayConfiguration(c, .permanently)
                     if err == .success {
                         return (true, isHi, isHi
@@ -290,12 +294,17 @@ final class DisplayEngine {
               let entries = plist["scale-resolutions"] as? [Data] else {
             return false
         }
-        // HiDPI override contains 12- or 16-byte entries with kScaleInstallAlways (0x00000001)
-        return entries.contains(where: { $0.count >= 12 })
+        // Check for Apple's true HiDPI 16-byte entry carrying kDisplayModeValidForHiResFlag (0x00800000 in f2)
+        return entries.contains { d in
+            guard d.count == 16 else { return false }
+            let f2 = d.subdata(in: 12..<16).withUnsafeBytes { $0.load(as: UInt32.self).bigEndian }
+            return (f2 & 0x00800000) != 0
+        }
     }
 
-    /// Generates an Apple-native DisplayOverrides plist unlocking 2x HiDPI scaled modes for the given display
-    /// without injecting risky fake EDIDs and without heavy 4K modes on 1080p iGPUs.
+    /// Generates an Apple-native Retina DisplayOverrides plist (matching Apple's DisplayProductID-a040 format:
+    /// IOGFlags = 4, 2x backing entries with f1=0x00000009 f2=0x00a00000 [kDisplayModeValidForHiResFlag],
+    /// and 12-byte 1x entries with f1=0x00000001 so every mode stays visible & switchable).
     static func generateOverridePlistData(
         for display: ConnectedDisplayInfo,
         nativeWidth: Int,
@@ -312,27 +321,29 @@ final class DisplayEngine {
             }
         }
 
-        // For each UI preset smaller than native, inject both 2x backing (12B + 16B) and logical (16B)
-        // using Apple's native flags: 0x00000001 (kScaleInstallAlways) & 0x00200000 (kDisplayModeValidForMirroringFlag)
+        // 1. Standard 12-byte logical modes (f1=0x00000001, NO mirror-only flag -> always visible & switchable)
+        for opt in display.options {
+            add(packScaleEntry(width: opt.width, height: opt.height, flags1: 0x00000001, flags2: nil))
+        }
+
+        // 2. True Apple Retina 2x HiDPI backing modes (f1=0x00000009, f2=0x00a00000 = ValidForHiRes | ValidForMirroring)
         for opt in display.options where !opt.isNative {
             let bw = opt.width * 2
             let bh = opt.height * 2
-            add(packScaleEntry(width: bw, height: bh, flags1: 0x00000001, flags2: nil))
-            add(packScaleEntry(width: bw, height: bh, flags1: 0x00000001, flags2: 0x00200000))
-            add(packScaleEntry(width: opt.width, height: opt.height, flags1: 0x00000001, flags2: 0x00200000))
+            add(packScaleEntry(width: bw, height: bh, flags1: 0x00000009, flags2: 0x00a00000))
         }
 
-        // Native panel resolution (ensures crisp 1:1 native scanout stays available)
-        add(packScaleEntry(width: nativeWidth, height: nativeHeight, flags1: 0x00000001, flags2: 0x00200000))
+        // 3. Native panel resolution entry (matching Apple a040)
+        add(packScaleEntry(width: nativeWidth, height: nativeHeight, flags1: 0x00000009, flags2: 0x00200000))
         if includeHeavyNative2x {
-            add(packScaleEntry(width: nativeWidth * 2, height: nativeHeight * 2, flags1: 0x00000001, flags2: nil))
-            add(packScaleEntry(width: nativeWidth * 2, height: nativeHeight * 2, flags1: 0x00000001, flags2: 0x00200000))
+            add(packScaleEntry(width: nativeWidth * 2, height: nativeHeight * 2, flags1: 0x00000009, flags2: 0x00a00000))
         }
 
         let plist: [String: Any] = [
             "DisplayProductID": Int(display.productID),
             "DisplayVendorID": Int(display.vendorID),
             "DisplayProductName": display.name,
+            "IOGFlags": 4,
             "scale-resolutions": entries
         ]
 

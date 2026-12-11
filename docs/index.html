@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SharpScaler — Intel Pipe Scaler Control pro macOS</title>
   <meta name="description" content="Lilu kext a nativní macOS aplikace pro hardwarové ovládání Intel Pipe Scaleru (KBL/CFL/ICL), 1:1 pixel-perfect geometrie a Gen11 Nearest-Neighbor na macOS 13–26 Tahoe." />
-  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3d4" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3d4" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3d5" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3d5" />
   <meta name="theme-color" content="#060910" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -406,7 +406,7 @@
   <div class="header-wrap">
     <header class="header-bar">
       <a class="brand" href="#">
-        <img class="brand-icon" src="./apple-touch-icon.png?v=3d4" alt="SharpScaler" />
+        <img class="brand-icon" src="./apple-touch-icon.png?v=3d5" alt="SharpScaler" />
         <span>SharpScaler</span>
       </a>
       <nav class="nav-right">
@@ -421,16 +421,16 @@
 
   <main>
     <section class="hero">
-      <img class="hero-icon" src="./assets/icon.png?v=3d4" alt="SharpScaler PrismUI v3 Icon" />
-      <div class="badge"><span class="badge-dot"></span> macOS 13–26 Tahoe · Intel KBL / CFL / ICL · Lilu Plugin</div>
+      <img class="hero-icon" src="./assets/icon.png?v=3d5" alt="SharpScaler PrismUI v3 Icon" />
+      <div class="badge"><span class="badge-dot"></span> macOS 13–26 Tahoe · Intel SKL / KBL / CFL / ICL · Lilu Plugin</div>
       <h1>Ovládání <span class="grad-text">Intel Pipe Scaleru</span> přímo v hardwaru</h1>
       <p class="hero-sub">
-        Čistý Lilu kext (<code>SharpScaler.kext</code>) a lehká nativní aplikace (<code>SharpScaler.app</code>)
-        pro živé přepínání filtrů (<code>PS_CTRL</code>), pixel-perfect <strong>1:1 Centered</strong> &amp;
-        <strong>Integer Scale</strong> geometrie a Gen11 <strong>Nearest-Neighbor</strong> koeficientů — bez konfliktu s WhateverGreen.
+        Čistý Lilu kext (<code>SharpScaler.kext</code>) a nativní Menu Bar aplikace (<code>SharpScaler.app</code>)
+        pro VBlank-synchronizované přepínání filtrů (<code>PS_CTRL</code>), pixel-perfect <strong>1:1 Centered</strong> &amp;
+        <strong>Integer Scale</strong> geometrie na všech 3 pipes a Gen11 <strong>Nearest-Neighbor</strong> koeficientů — bez konfliktu s WhateverGreen.
       </p>
       <div class="cta-row">
-        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/latest" target="_blank" rel="noreferrer">Stáhnout v1.0.0</a>
+        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/latest" target="_blank" rel="noreferrer">Stáhnout v1.1.0</a>
         <a class="btn-secondary" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">Zdrojový kód na GitHubu</a>
       </div>
       <div class="meta-note">x86_64 · WhateverGreen-safe · kill-switch -ssoff · 0 % overhead v Release</div>
@@ -487,6 +487,13 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td>Skylake (Gen9)</td>
+              <td><code>AppleIntelSKLGraphicsFramebuffer</code></td>
+              <td class="ok">Medium / Edge / HQ / Bilinear</td>
+              <td class="ok">Ano (pixel-perfect)</td>
+              <td class="warn">Ne (HW limit Gen9)</td>
+            </tr>
             <tr>
               <td>Kaby Lake (Gen9.5)</td>
               <td><code>AppleIntelKBLGraphicsFramebuffer</code></td>

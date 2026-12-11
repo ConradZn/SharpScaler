@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="assets/icon-1024.png?v=3d4" width="112" height="112" alt="SharpScaler Icon" />
+  <img src="assets/icon-1024.png?v=3d5" width="112" height="112" alt="SharpScaler Icon" />
 </p>
 
 <h1 align="center">SharpScaler</h1>
 
 <p align="center">
   <strong>Lilu kernel plugin (<code>SharpScaler.kext</code>) &amp; native macOS control app (<code>SharpScaler.app</code>) for Intel Pipe Scaler / Panel Fitter.</strong><br/>
-  Intel KBL / CFL / ICL · Live runtime filter &amp; geometry control · WhateverGreen-safe · macOS 13–26 Tahoe.
+  Intel SKL / KBL / CFL / ICL · Live runtime filter &amp; geometry control · Menu Bar &amp; LaunchAgent · macOS 13–26 Tahoe.
 </p>
 
 <p align="center">
   <a href="https://conradzn.github.io/SharpScaler/">Website &amp; Guide</a> ·
-  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.0.0</a> ·
+  <a href="https://github.com/ConradZn/SharpScaler/releases/latest">Download v1.1.0</a> ·
   <a href="#hardware-support">Hardware Support</a> ·
   <a href="#installation">Install</a> ·
   <a href="#build-from-source">Build</a>
@@ -20,7 +20,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13%E2%80%9326%20Tahoe-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 13–26 Tahoe" />
   <img src="https://img.shields.io/badge/C%2B%2B%20Kext%20%2B%20Swift-x86__64-27272A?style=flat-square&logo=swift&logoColor=white" alt="C++ Kext + Swift" />
-  <img src="https://img.shields.io/badge/Intel%20iGPU-KBL%20%C2%B7%20CFL%20%C2%B7%20ICL-3F3F46?style=flat-square" alt="Intel KBL CFL ICL" />
+  <img src="https://img.shields.io/badge/Intel%20iGPU-SKL%20%C2%B7%20KBL%20%C2%B7%20CFL%20%C2%B7%20ICL-3F3F46?style=flat-square" alt="Intel SKL KBL CFL ICL" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20%C2%B7%20WEG--safe-27272A?style=flat-square" alt="Lilu 1.6+ WEG-safe" />
 </p>
 
@@ -44,6 +44,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 
 | Intel iGPU Generation | macOS Framebuffer Kext | `PS_CTRL` Filters | `1:1 Centered` &amp; `Integer k×` | Hardware Nearest-Neighbor (`PS_COEF`) |
 | --- | --- | :---: | :---: | :---: |
+| **Skylake (Gen9)** | `AppleIntelSKLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9 HW limit)* |
 | **Kaby Lake (Gen9.5)** | `AppleIntelKBLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9.5 HW limit)* |
 | **Coffee / Whiskey Lake (UHD 620)** | `AppleIntelCFLGraphicsFramebuffer` | Medium / Edge / HQ / Bilinear | Yes | No *(Gen9.5 HW limit)* |
 | **Ice Lake (Gen11, 10th Gen)** | `AppleIntelICLLPGraphicsFramebuffer` | Medium / Edge / Bilinear | Yes | **Yes** *(17×7 `0x0800`/`0x3000`)* |
@@ -55,7 +56,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 ## Installation
 
 ### 1. OpenCore (`SharpScaler.kext`)
-1. Download **`SharpScaler-1.0.0-RELEASE.zip`** (or `DEBUG` for verbose logging) from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and copy `SharpScaler.kext` to `EFI/OC/Kexts/`.
+1. Download **`SharpScaler-1.1.0-RELEASE.zip`** (or `DEBUG` for verbose logging) from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and copy `SharpScaler.kext` to `EFI/OC/Kexts/`.
 2. Add it to `config.plist → Kernel → Add` **after** `Lilu.kext` and `WhateverGreen.kext`:
 
 ```xml
@@ -93,8 +94,9 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 | `-sslogregs` | Include inactive scalers in IORegistry snapshots |
 
 ### 2. Companion App (`SharpScaler.app`)
-1. Download **`SharpScaler-1.0.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
-2. Open **SharpScaler** — use keys **`1`–`5`** for live filter switching and **`F` / `C` / `I`** for geometry (`Fullscreen` / `1:1 Centered` / `Integer k×`).
+1. Download **`SharpScaler-1.1.0-App.zip`** from [Releases](https://github.com/ConradZn/SharpScaler/releases/latest) and move `SharpScaler.app` to `/Applications`.
+2. Open **SharpScaler** — use Menu Bar, keys **`1`–`5`** (filter), **`F` / `C` / `I`** (geometry), or enable **LaunchAgent auto-apply** so your chosen profile persists across reboots & wake without touching `config.plist`.
+3. Optional CLI usage: `SharpScaler.app/Contents/MacOS/SharpScaler --status` or `--filter edge --geom centered`.
 
 ---
 

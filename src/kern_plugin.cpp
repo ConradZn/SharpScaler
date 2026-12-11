@@ -23,6 +23,10 @@ SharpScalerPlugin *SharpScalerPlugin::callbackInstance = nullptr;
 
 namespace {
 
+static const char *pathIntelSKLFb[] {
+	"/System/Library/Extensions/AppleIntelSKLGraphicsFramebuffer.kext/Contents/MacOS/AppleIntelSKLGraphicsFramebuffer"
+};
+
 static const char *pathIntelKBLFb[] {
 	"/System/Library/Extensions/AppleIntelKBLGraphicsFramebuffer.kext/Contents/MacOS/AppleIntelKBLGraphicsFramebuffer"
 };
@@ -40,13 +44,22 @@ static const char *pathIOGraphics[] {
 };
 
 enum KextIndex : size_t {
-	KextIntelKBLFb = 0,
-	KextIntelCFLFb = 1,
-	KextIntelICLFb = 2,
-	KextIOGraphics = 3,
+	KextIntelSKLFb = 0,
+	KextIntelKBLFb = 1,
+	KextIntelCFLFb = 2,
+	KextIntelICLFb = 3,
+	KextIOGraphics = 4,
 };
 
 static KernelPatcher::KextInfo kextList[] {
+	{
+		"com.apple.driver.AppleIntelSKLGraphicsFramebuffer",
+		pathIntelSKLFb,
+		arrsize(pathIntelSKLFb),
+		{},
+		{},
+		KernelPatcher::KextInfo::Unloaded
+	},
 	{
 		"com.apple.driver.AppleIntelKBLGraphicsFramebuffer",
 		pathIntelKBLFb,
@@ -115,6 +128,7 @@ const char *SharpScalerPlugin::geometryModeName(GeometryMode mode) {
 
 const char *SharpScalerPlugin::framebufferGenName(FramebufferGen gen) {
 	switch (gen) {
+		case FramebufferGen::Skylake:    return "AppleIntelSKLGraphicsFramebuffer (SKL/Gen9)";
 		case FramebufferGen::KabyLake:   return "AppleIntelKBLGraphicsFramebuffer (KBL/Gen9.5)";
 		case FramebufferGen::CoffeeLake: return "AppleIntelCFLGraphicsFramebuffer (CFL/Gen9.5)";
 		case FramebufferGen::IceLake:    return "AppleIntelICLLPGraphicsFramebuffer (ICL/Gen11)";
@@ -329,6 +343,11 @@ void SharpScalerPlugin::processKext(KernelPatcher &patcher, size_t id, mach_vm_a
 	if (atomic_load_explicit(&disabled, memory_order_acquire))
 		return;
 
+	if (id == kextList[KextIntelSKLFb].loadIndex) {
+		hookIntelFramebuffer(patcher, id, slide, size, FramebufferGen::Skylake);
+		return;
+	}
+
 	if (id == kextList[KextIntelKBLFb].loadIndex) {
 		hookIntelFramebuffer(patcher, id, slide, size, FramebufferGen::KabyLake);
 		return;
@@ -390,9 +409,18 @@ void SharpScalerPlugin::hookIntelFramebuffer(KernelPatcher &patcher, size_t id, 
 		hookedSetMode ? 1 : 0,
 		hasHwSet ? 1 : 0);
 
+	const char *genTag = "unknown";
+	switch (gen) {
+		case FramebufferGen::Skylake:    genTag = "gen9-skl"; break;
+		case FramebufferGen::KabyLake:   genTag = "gen9.5-kbl"; break;
+		case FramebufferGen::CoffeeLake: genTag = "gen9.5-cfl"; break;
+		case FramebufferGen::IceLake:    genTag = "gen11-icl"; break;
+		default: break;
+	}
+
 	snprintf(cachedCapabilities, sizeof(cachedCapabilities),
-		"gen=%s programmedCoef=%d hqMode=%d geometryControl=1",
-		gen == FramebufferGen::IceLake ? "gen11-icl" : (gen == FramebufferGen::CoffeeLake ? "gen9.5-cfl" : "gen9.5-kbl"),
+		"gen=%s programmedCoef=%d hqMode=%d geometryControl=1 multiPipe=1",
+		genTag,
 		supportsProgrammedCoefficients() ? 1 : 0,
 		gen == FramebufferGen::IceLake ? 0 : 1);
 
@@ -564,6 +592,28 @@ void SharpScalerPlugin::computeTargetWindow(size_t scalerIdx, uint32_t srcW, uin
 	outSz  = ((targetW & 0x1FFFU) << 16) | (targetH & 0x1FFFU);
 }
 
+void SharpScalerPlugin::avoidVBlankEvadeWindow(void *controller, uint8_t pipe, uint32_t activeHeight) const {
+	if (!controller || !fnReadRegister32 || pipe >= IntelScaler::kPipeCount || activeHeight < 120)
+		return;
+
+	auto readReg = reinterpret_cast<t_ReadRegister32>(fnReadRegister32);
+	const uint32_t pipeConf = readReg(controller, IntelScaler::kPipeConf[pipe]);
+	if ((pipeConf & IntelScaler::kPipeConfEnable) == 0)
+		return;
+
+	// Bounded vblank evasion (~1ms max): avoid splitting the PS_CTRL/PS_WIN_POS/PS_WIN_SZ
+	// sequence across the very end of active scanout where double-buffered registers latch.
+	const uint32_t dangerStart = (activeHeight > 16) ? (activeHeight - 16) : 0;
+	const uint32_t dangerEnd   = activeHeight + 4;
+
+	for (uint32_t tries = 0; tries < 40; ++tries) {
+		const uint32_t dsl = readReg(controller, IntelScaler::kPipeDsl[pipe]) & 0x1FFFU;
+		if (dsl < dangerStart || dsl > dangerEnd)
+			break;
+		IODelay(25);
+	}
+}
+
 void SharpScalerPlugin::programNearestCoefficients(void *controller, uint32_t psCtrlOffset) const {
 	if (!supportsProgrammedCoefficients() || !controller || !fnWriteRegister32)
 		return;
@@ -662,6 +712,10 @@ bool SharpScalerPlugin::applyScalerState(void *controller, const char *context, 
 
 		if (needsCoefProgram)
 			programNearestCoefficients(controller, s.ctrl);
+
+		// Evade VBlank boundary so PS_CTRL, PS_WIN_POS, and PS_WIN_SZ latch atomically in the same frame.
+		const uint32_t panelH = (savedPanelSz[i] != 0) ? (savedPanelSz[i] & 0x1FFFU) : (origSz & 0x1FFFU);
+		avoidVBlankEvadeWindow(controller, s.pipe, panelH);
 
 		// Full Intel PRM Pipe Scaler programming sequence:
 		//   1. PS_CTRL

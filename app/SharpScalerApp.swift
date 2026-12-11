@@ -15,15 +15,71 @@ struct ScalerStatus {
     let supportsNearestCoef: Bool
 }
 
+struct SavedProfile {
+    static let defaults = UserDefaults(suiteName: "org.sharpscaler.SharpScalerApp") ?? .standard
+    static let kFilter = "savedFilter"
+    static let kHq     = "savedHq"
+    static let kGeom   = "savedGeom"
+
+    static var filter: Int {
+        get { defaults.object(forKey: kFilter) as? Int ?? 2 }
+        set { defaults.set(newValue, forKey: kFilter) }
+    }
+    static var hq: Bool {
+        get { defaults.bool(forKey: kHq) }
+        set { defaults.set(newValue, forKey: kHq) }
+    }
+    static var geom: Int {
+        get { defaults.object(forKey: kGeom) as? Int ?? 0 }
+        set { defaults.set(newValue, forKey: kGeom) }
+    }
+}
+
+final class LaunchAgentManager {
+    static let label = "org.sharpscaler.apply"
+    static var plistURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    }
+
+    static var isEnabled: Bool {
+        FileManager.default.fileExists(atPath: plistURL.path)
+    }
+
+    static func setEnabled(_ enabled: Bool) -> Bool {
+        let fm = FileManager.default
+        if !enabled {
+            try? fm.removeItem(at: plistURL)
+            return true
+        }
+        guard let execPath = Bundle.main.executablePath else { return false }
+        let dir = plistURL.deletingLastPathComponent()
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let plist: [String: Any] = [
+            "Label": label,
+            "ProgramArguments": [execPath, "--apply"],
+            "RunAtLoad": true,
+            "KeepAlive": false
+        ]
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) else {
+            return false
+        }
+        do {
+            try data.write(to: plistURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
 final class SharpScalerIOKit {
     static func findService() -> io_service_t {
         let matching = IOServiceMatching("SharpScaler")
         let service = IOServiceGetMatchingService(kIOMainPortDefault, matching)
-        if service != IO_OBJECT_NULL {
-            return service
-        }
-        let byName = IOServiceNameMatching("SharpScaler")
-        return IOServiceGetMatchingService(kIOMainPortDefault, byName)
+        if service != IO_OBJECT_NULL { return service }
+        return IOServiceGetMatchingService(kIOMainPortDefault, IOServiceNameMatching("SharpScaler"))
     }
 
     static func readStatus() -> ScalerStatus {
@@ -33,7 +89,7 @@ final class SharpScalerIOKit {
                 connected: false,
                 version: "-",
                 capabilities: "-",
-                config: "Kext SharpScaler není načten nebo není registrován (restartuj z USB)",
+                config: "Kext SharpScaler není načten (zkontroluj OpenCore config.plist)",
                 pipeSrcSz: "-",
                 ps1a: "-",
                 applied: "-",
@@ -102,18 +158,27 @@ final class SharpScalerIOKit {
     static func apply(filter: Int? = nil, hq: Bool? = nil, geometry: Int? = nil) -> (ok: Bool, message: String) {
         let service = findService()
         guard service != IO_OBJECT_NULL else {
-            return (false, "Služba SharpScaler nenalezena. Restartuj z USB s aktualizovaným kextem.")
+            return (false, "Služba SharpScaler nenalezena. Restartuj s nainstalovaným SharpScaler.kext.")
         }
         defer { IOObjectRelease(service) }
 
         let payload = NSMutableDictionary()
-        if let filter { payload["SS_SetFilter"] = NSNumber(value: filter) }
-        if let hq { payload["SS_SetHQ"] = NSNumber(value: hq ? 1 : 0) }
-        if let geometry { payload["SS_SetGeometry"] = NSNumber(value: geometry) }
+        if let filter {
+            payload["SS_SetFilter"] = NSNumber(value: filter)
+            SavedProfile.filter = filter
+        }
+        if let hq {
+            payload["SS_SetHQ"] = NSNumber(value: hq ? 1 : 0)
+            SavedProfile.hq = hq
+        }
+        if let geometry {
+            payload["SS_SetGeometry"] = NSNumber(value: geometry)
+            SavedProfile.geom = geometry
+        }
 
         let kr = IORegistryEntrySetCFProperties(service, payload)
         if kr == KERN_SUCCESS {
-            return (true, "Změna aplikována na dalším VBlanku (~16 ms)")
+            return (true, "Aplikováno atomicky na VBlank (~16 ms)")
         }
 
         let hex = String(UInt32(bitPattern: kr), radix: 16)
@@ -121,10 +186,10 @@ final class SharpScalerIOKit {
             return (false, "Kext hlásí NotReady (0x\(hex)) — přepni jednou rozlišení v Nastavení displeje.")
         }
         if kr == kIOReturnUnsupported {
-            return (false, "Tento režim (Nearest COEF) podporuje až Intel Gen11 Ice Lake (0x\(hex)).")
+            return (false, "Nearest-Neighbor COEF vyžaduje Intel Gen11 Ice Lake (0x\(hex)).")
         }
         if kr == kIOReturnNotPermitted || kr == kIOReturnNotPrivileged {
-            return (false, "Odmítnuto oprávněním nebo kill-switchem (0x\(hex)).")
+            return (false, "Odmítnuto oprávněním nebo kill-switchem -ssoff (0x\(hex)).")
         }
         return (false, "Chyba IOKit: 0x\(hex)")
     }
@@ -173,7 +238,7 @@ struct FilterPreset {
 }
 
 final class SharpScalerWindowController: NSWindowController {
-    private let presets: [FilterPreset] = [
+    let presets: [FilterPreset] = [
         FilterPreset(key: "1", title: "1  Medium 7×5 (výchozí macOS)", subtitle: "0x80000000  •  dynamic / medium-7x5", filter: 1, hq: false, requiresGen11: false),
         FilterPreset(key: "2", title: "2  Edge Enhance (ostření hran)", subtitle: "0x81000000  •  dynamic / edge-enhance", filter: 2, hq: false, requiresGen11: false),
         FilterPreset(key: "3", title: "3  HQ 7×5 + Edge Enhance", subtitle: "0x91000000  •  hq-7x5 / edge-enhance", filter: 2, hq: true, requiresGen11: false),
@@ -185,14 +250,15 @@ final class SharpScalerWindowController: NSWindowController {
     private let geomControl = NSSegmentedControl(labels: ["Celá obrazovka", "1:1 Vycentrované", "Integer k×"], trackingMode: .selectOne, target: nil, action: nil)
     private let fontControl = NSSegmentedControl(labels: ["0 Vyp", "1 Lehké", "2 Střední", "3 Silné"], trackingMode: .selectOne, target: nil, action: nil)
     private let badgeLabel = NSTextField(labelWithString: "")
-    private let feedbackLabel = NSTextField(labelWithString: "Klávesy 1–5 mění filtr • F / C / I mění geometrii okamžitě bez restartu.")
+    private let feedbackLabel = NSTextField(labelWithString: "Klávesy 1–5 filtr • F / C / I geometrie • profil se ukládá automaticky.")
     private let detailsView = NSTextView()
     private let floatCheck = NSButton(checkboxWithTitle: "Vždy navrchu", target: nil, action: nil)
+    private let autoApplyCheck = NSButton(checkboxWithTitle: "Aplikovat profil po přihlášení (LaunchAgent)", target: nil, action: nil)
     private var timer: Timer?
 
     init() {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 452, height: 556),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 590),
             styleMask: [.titled, .closable, .miniaturizable, .utilityWindow],
             backing: .buffered,
             defer: false
@@ -206,6 +272,7 @@ final class SharpScalerWindowController: NSWindowController {
         buildUI(in: panel)
         refreshStatus()
         fontControl.selectedSegment = max(0, min(3, FontSmoothingHelper.readLevel()))
+        autoApplyCheck.state = LaunchAgentManager.isEnabled ? .on : .off
 
         timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             self?.refreshStatus()
@@ -243,7 +310,6 @@ final class SharpScalerWindowController: NSWindowController {
         root.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         root.translatesAutoresizingMaskIntoConstraints = false
 
-        // Header
         let header = NSStackView()
         header.orientation = .horizontal
         header.alignment = .centerY
@@ -263,7 +329,6 @@ final class SharpScalerWindowController: NSWindowController {
         root.addArrangedSubview(header)
         header.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
-        // Filter section
         root.addArrangedSubview(makeSectionTitle("HARDWAROVÝ FILTR PIPE SCALERU (PS_CTRL_1_A)"))
         for (index, preset) in presets.enumerated() {
             let btn = NSButton(title: "", target: self, action: #selector(presetClicked(_:)))
@@ -295,7 +360,6 @@ final class SharpScalerWindowController: NSWindowController {
             presetButtons.append(btn)
         }
 
-        // Geometry section
         root.addArrangedSubview(makeSectionTitle("GEOMETRIE VÝSTUPU (PS_WIN_POS / PS_WIN_SZ)"))
         geomControl.target = self
         geomControl.action = #selector(geometryChanged(_:))
@@ -303,15 +367,17 @@ final class SharpScalerWindowController: NSWindowController {
         root.addArrangedSubview(geomControl)
         geomControl.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
-        // Font smoothing section
-        root.addArrangedSubview(makeSectionTitle("MACOS 1× TEXT SMOOTHING (AppleFontSmoothing — projeví se po restartu appky)"))
+        root.addArrangedSubview(makeSectionTitle("MACOS 1× TEXT SMOOTHING (AppleFontSmoothing)"))
         fontControl.target = self
         fontControl.action = #selector(fontSmoothingChanged(_:))
         fontControl.segmentDistribution = .fillEqually
         root.addArrangedSubview(fontControl)
         fontControl.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
-        // Feedback line
+        autoApplyCheck.target = self
+        autoApplyCheck.action = #selector(toggleAutoApply)
+        root.addArrangedSubview(autoApplyCheck)
+
         feedbackLabel.font = NSFont.systemFont(ofSize: 11)
         feedbackLabel.textColor = .secondaryLabelColor
         feedbackLabel.lineBreakMode = .byWordWrapping
@@ -319,12 +385,11 @@ final class SharpScalerWindowController: NSWindowController {
         root.addArrangedSubview(feedbackLabel)
         feedbackLabel.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
-        // Live hardware monitor
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.heightAnchor.constraint(equalToConstant: 108).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: 110).isActive = true
 
         detailsView.isEditable = false
         detailsView.isSelectable = true
@@ -338,7 +403,6 @@ final class SharpScalerWindowController: NSWindowController {
         root.addArrangedSubview(scroll)
         scroll.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -32).isActive = true
 
-        // Footer
         let footer = NSStackView()
         footer.orientation = .horizontal
         footer.alignment = .centerY
@@ -373,18 +437,28 @@ final class SharpScalerWindowController: NSWindowController {
         window?.level = (floatCheck.state == .on) ? .floating : .normal
     }
 
-    @objc private func presetClicked(_ sender: NSButton) {
-        applyPreset(index: sender.tag)
+    @objc private func toggleAutoApply() {
+        let on = (autoApplyCheck.state == .on)
+        if LaunchAgentManager.setEnabled(on) {
+            feedbackLabel.stringValue = on
+                ? "✓ LaunchAgent uložen (profil se aplikuje automaticky při přihlášení)."
+                : "✓ LaunchAgent odstraněn."
+            feedbackLabel.textColor = .systemGreen
+        } else {
+            autoApplyCheck.state = on ? .off : .on
+            feedbackLabel.stringValue = "⚠ Nepodařilo se změnit LaunchAgent."
+            feedbackLabel.textColor = .systemOrange
+        }
     }
 
-    @objc private func geometryChanged(_ sender: NSSegmentedControl) {
-        applyGeometry(sender.selectedSegment)
-    }
+    @objc private func presetClicked(_ sender: NSButton) { applyPreset(index: sender.tag) }
+    @objc private func geometryChanged(_ sender: NSSegmentedControl) { applyGeometry(sender.selectedSegment) }
+    @objc private func refreshClicked() { refreshStatus() }
 
     @objc private func fontSmoothingChanged(_ sender: NSSegmentedControl) {
         let lvl = sender.selectedSegment
         if FontSmoothingHelper.writeLevel(lvl) {
-            feedbackLabel.stringValue = "✓ AppleFontSmoothing nastaveno na \(lvl) (znovu otevři cílovou aplikaci)."
+            feedbackLabel.stringValue = "✓ AppleFontSmoothing = \(lvl) (projeví se po restartu cílové aplikace)."
             feedbackLabel.textColor = .systemGreen
         } else {
             feedbackLabel.stringValue = "⚠ Nepodařilo se zapsat AppleFontSmoothing."
@@ -392,20 +466,16 @@ final class SharpScalerWindowController: NSWindowController {
         }
     }
 
-    @objc private func refreshClicked() {
-        refreshStatus()
-    }
-
-    private func applyPreset(index: Int) {
+    func applyPreset(index: Int) {
         guard presets.indices.contains(index) else { return }
         let preset = presets[index]
         let result = SharpScalerIOKit.apply(filter: preset.filter, hq: preset.hq)
-        feedbackLabel.stringValue = result.ok ? "✓ \(preset.title) aktivní" : "⚠ \(result.message)"
+        feedbackLabel.stringValue = result.ok ? "✓ \(preset.title)" : "⚠ \(result.message)"
         feedbackLabel.textColor = result.ok ? .systemGreen : .systemOrange
         refreshStatus()
     }
 
-    private func applyGeometry(_ geom: Int) {
+    func applyGeometry(_ geom: Int) {
         let names = ["Celá obrazovka", "1:1 Vycentrované (Pixel-Perfect)", "Integer Scale (k×)"]
         let result = SharpScalerIOKit.apply(geometry: geom)
         let label = (geom >= 0 && geom < names.count) ? names[geom] : "\(geom)"
@@ -414,7 +484,7 @@ final class SharpScalerWindowController: NSWindowController {
         refreshStatus()
     }
 
-    private func refreshStatus() {
+    func refreshStatus() {
         let st = SharpScalerIOKit.readStatus()
         if st.connected {
             badgeLabel.stringValue = "● Připojeno (\(st.version))"
@@ -450,17 +520,146 @@ final class SharpScalerWindowController: NSWindowController {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: SharpScalerWindowController?
+    private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let wc = SharpScalerWindowController()
+        controller = wc
+        setupMenuBar()
         wc.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
-        controller = wc
+
+        // Re-apply saved profile automatically on wake from sleep if LaunchAgent auto-apply is enabled
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            if LaunchAgentManager.isEnabled {
+                _ = SharpScalerIOKit.apply(filter: SavedProfile.filter, hq: SavedProfile.hq, geometry: SavedProfile.geom)
+                self?.controller?.refreshStatus()
+            }
+        }
+    }
+
+    private func setupMenuBar() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.title = "SS"
+        item.button?.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "Otevřít SharpScaler", action: #selector(showPanel), keyEquivalent: "o"))
+        menu.addItem(.separator())
+
+        let m1 = NSMenuItem(title: "Filtr: Medium 7×5", action: #selector(menuFilter(_:)), keyEquivalent: "")
+        m1.tag = 0
+        let m2 = NSMenuItem(title: "Filtr: Edge Enhance", action: #selector(menuFilter(_:)), keyEquivalent: "")
+        m2.tag = 1
+        let m3 = NSMenuItem(title: "Filtr: HQ 7×5 + Edge Enhance", action: #selector(menuFilter(_:)), keyEquivalent: "")
+        m3.tag = 2
+        let m4 = NSMenuItem(title: "Filtr: Bilinear", action: #selector(menuFilter(_:)), keyEquivalent: "")
+        m4.tag = 3
+        [m1, m2, m3, m4].forEach { $0.target = self; menu.addItem($0) }
+
+        menu.addItem(.separator())
+        let g0 = NSMenuItem(title: "Geometrie: Celá obrazovka", action: #selector(menuGeom(_:)), keyEquivalent: "")
+        g0.tag = 0
+        let g1 = NSMenuItem(title: "Geometrie: 1:1 Vycentrované", action: #selector(menuGeom(_:)), keyEquivalent: "")
+        g1.tag = 1
+        let g2 = NSMenuItem(title: "Geometrie: Integer Scale (k×)", action: #selector(menuGeom(_:)), keyEquivalent: "")
+        g2.tag = 2
+        [g0, g1, g2].forEach { $0.target = self; menu.addItem($0) }
+
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Ukončit SharpScaler", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func showPanel() {
+        controller?.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func menuFilter(_ sender: NSMenuItem) {
+        controller?.applyPreset(index: sender.tag)
+    }
+
+    @objc private func menuGeom(_ sender: NSMenuItem) {
+        controller?.applyGeometry(sender.tag)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false // Stay alive in Menu Bar
     }
+}
+
+// MARK: - CLI Entrypoint (--apply, --status, --filter, --hq, --geom)
+
+func runCLI(_ args: [String]) -> Int32? {
+    if args.contains("--status") {
+        let st = SharpScalerIOKit.readStatus()
+        print("Connected:    \(st.connected) (\(st.version))")
+        print("Capabilities: \(st.capabilities)")
+        print("PIPE_SRCSZ:   \(st.pipeSrcSz)")
+        print("PS_1A:        \(st.ps1a)")
+        print("Applied:      \(st.applied)")
+        print("Config:       \(st.config)")
+        return st.connected ? 0 : 1
+    }
+
+    if args.contains("--apply") {
+        let res = SharpScalerIOKit.apply(filter: SavedProfile.filter, hq: SavedProfile.hq, geometry: SavedProfile.geom)
+        print(res.message)
+        return res.ok ? 0 : 1
+    }
+
+    var filterArg: Int?
+    var hqArg: Bool?
+    var geomArg: Int?
+    var i = 1
+    while i < args.count {
+        let a = args[i]
+        if a == "--filter", i + 1 < args.count {
+            let v = args[i + 1].lowercased()
+            switch v {
+            case "1", "medium": filterArg = 1
+            case "2", "edge", "edge-enhance": filterArg = 2
+            case "3", "bilinear": filterArg = 3
+            case "4", "nearest", "nn": filterArg = 4
+            default: filterArg = Int(v)
+            }
+            i += 2
+            continue
+        }
+        if a == "--hq", i + 1 < args.count {
+            hqArg = (args[i + 1] == "1" || args[i + 1].lowercased() == "true")
+            i += 2
+            continue
+        }
+        if a == "--geom", i + 1 < args.count {
+            let v = args[i + 1].lowercased()
+            switch v {
+            case "0", "full", "fullscreen": geomArg = 0
+            case "1", "center", "centered", "1:1": geomArg = 1
+            case "2", "int", "integer": geomArg = 2
+            default: geomArg = Int(v)
+            }
+            i += 2
+            continue
+        }
+        i += 1
+    }
+
+    if filterArg != nil || hqArg != nil || geomArg != nil {
+        let res = SharpScalerIOKit.apply(filter: filterArg, hq: hqArg, geometry: geomArg)
+        print(res.message)
+        return res.ok ? 0 : 1
+    }
+    return nil
+}
+
+if let exitCode = runCLI(CommandLine.arguments) {
+    exit(exitCode)
 }
 
 let app = NSApplication.shared

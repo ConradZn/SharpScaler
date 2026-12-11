@@ -3,7 +3,7 @@
 //  SharpScaler
 //
 //  Intel Gen9 / Gen9.5 (SKL / KBL / CFL - UHD 620) and Gen11 (ICL)
-//  Pipe Scaler / Panel Fitter MMIO definitions.
+//  Pipe Scaler / Panel Fitter & Pipe timing MMIO definitions.
 //
 
 #ifndef intel_scaler_regs_hpp
@@ -24,6 +24,22 @@ static constexpr uint32_t kPipeSrcSz[kPipeCount] = {
 	0x6101C, // PIPE_SRCSZ_B
 	0x6201C  // PIPE_SRCSZ_C
 };
+
+// Pipe scanline counter registers (bits [12:0] = current scanline)
+static constexpr uint32_t kPipeDsl[kPipeCount] = {
+	0x70000, // PIPE_DSL_A
+	0x71000, // PIPE_DSL_B
+	0x72000  // PIPE_DSL_C
+};
+
+// Pipe configuration registers (bit 31 = enabled, bit 30 = active state)
+static constexpr uint32_t kPipeConf[kPipeCount] = {
+	0x70008, // PIPECONF_A
+	0x71008, // PIPECONF_B
+	0x72008  // PIPECONF_C
+};
+static constexpr uint32_t kPipeConfEnable = (1U << 31);
+static constexpr uint32_t kPipeConfState  = (1U << 30);
 
 // Gen9 / Gen9.5 / Gen11 Pipe Scaler Control registers (PS_CTRL_1/2 for Pipe A/B/C)
 static constexpr uint32_t kPsCtrl1A = 0x68180;
@@ -55,8 +71,8 @@ static constexpr uint32_t kPsCoefSet1DataOffset  = 0x24;
 static constexpr uint32_t kPsCoefIndexAutoInc    = (1U << 10);
 
 // Gen10+ / Gen11 nearest-neighbor 7-tap x 17-phase fixed-point weights (from Linux i915 skl_scaler.c)
-static constexpr uint32_t kPsCoefNumPhases = 17;
-static constexpr uint32_t kPsCoefNumTaps   = 7;
+static constexpr uint32_t kPsCoefNumPhases    = 17;
+static constexpr uint32_t kPsCoefNumTaps      = 7;
 static constexpr uint16_t kPsNearestCenterTap = 0x0800; // tap == 3
 static constexpr uint16_t kPsNearestSideTap   = 0x3000; // tap != 3
 

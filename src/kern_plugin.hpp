@@ -48,6 +48,7 @@ public:
 	 */
 	enum class FramebufferGen : uint32_t {
 		Unknown = 0,
+		Skylake,    // Gen9   (AppleIntelSKLGraphicsFramebuffer)
 		KabyLake,   // Gen9.5 (AppleIntelKBLGraphicsFramebuffer)
 		CoffeeLake, // Gen9.5 (AppleIntelCFLGraphicsFramebuffer)
 		IceLake,    // Gen11  (AppleIntelICLLPGraphicsFramebuffer) - supports PS_COEF nearest-neighbor
@@ -108,6 +109,7 @@ private:
 
 	uint32_t computeTargetPsCtrl(uint32_t currentCtrl) const;
 	void computeTargetWindow(size_t scalerIdx, uint32_t srcW, uint32_t srcH, uint32_t currentPos, uint32_t currentSz, uint32_t &outPos, uint32_t &outSz);
+	void avoidVBlankEvadeWindow(void *controller, uint8_t pipe, uint32_t activeHeight) const;
 	void programNearestCoefficients(void *controller, uint32_t psCtrlOffset) const;
 
 	bool applyScalerState(void *controller, const char *context, bool captureOriginalPanelWindow);

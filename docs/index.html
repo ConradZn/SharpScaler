@@ -1,614 +1,1043 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-resolved-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SharpScaler — Intel Pipe Scaler Control for macOS</title>
-  <meta name="description" content="Lilu kernel plugin and native macOS control app for Intel Pipe Scaler / Panel Fitter (SKL/KBL/CFL/ICL), 1:1 pixel-perfect geometry, and Gen11 Nearest-Neighbor on macOS 13–26 Tahoe." />
+  <title>SharpScaler — Lilu Kext &amp; Native Control Studio for Intel Pipe Scaler and 2× HiDPI</title>
+  <meta name="description" content="Lilu Kext &amp; Native Control Studio for Intel Pipe Scaler and 2× HiDPI" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=3d6" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3d6" />
-  <meta name="theme-color" content="#060910" />
+  <meta name="theme-color" content="#F6F7F9" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #060910;
-      --surface: rgba(11, 15, 24, 0.84);
-      --surface-solid: #0C101A;
-      --surface-subtle: #111725;
-      --border: rgba(218, 232, 255, 0.09);
-      --border-strong: rgba(218, 232, 255, 0.17);
-      --text: #F5F7FC;
-      --text-secondary: #9CA6BA;
-      --muted: #6C768B;
-      --accent-cyan: #38BDF8;
-      --accent-violet: #A78BFA;
-      --accent-orange: #FB923C;
-      --accent-lilac: #E2E8F8;
-      --accent-green: #39D98A;
-      --accent-amber: #FABA47;
-      --accent: linear-gradient(115deg, #38BDF8 0%, #8B5CF6 52%, #FB923C 100%);
-      --shadow-sm: 0 2px 20px rgba(0, 0, 0, 0.45);
-      --shadow-md: 0 24px 64px rgba(0, 0, 0, 0.65);
-      --font-sans: "Onest", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --footer-bg: #ECEEF2;
+      --ink: #111318;
+      --ink-secondary: #585D69;
+      --ink-muted: #848A96;
+      --hairline: rgba(17, 19, 24, 0.09);
+      --accent: #0891B2;
+      --accent-soft: rgba(8, 145, 178, 0.11);
+      --prism-ice: rgba(75, 168, 255, 0.28);
+      --prism-amber: rgba(240, 146, 62, 0.24);
+      --font-display: "Plus Jakarta Sans", "Albert Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      --font-sans: "Albert Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
       --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      color-scheme: dark;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
     body {
       font-family: var(--font-sans);
-      background: var(--canvas);
-      color: var(--text);
-      line-height: 1.58;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
       overflow-x: hidden;
     }
-
-    /* PrismUI V3 Spectral Obsidian ambient lighting */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: -1;
-      background:
-        radial-gradient(640px 360px at 78% 12%, rgba(139, 92, 246, 0.15), transparent 65%),
-        radial-gradient(520px 300px at 88% 22%, rgba(251, 146, 60, 0.12), transparent 62%),
-        radial-gradient(560px 320px at 22% 16%, rgba(56, 189, 248, 0.11), transparent 65%);
-    }
-
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 999;
-      opacity: 0.032;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-
     a { color: inherit; text-decoration: none; }
-    code {
-      font-family: var(--font-mono);
-      font-size: 0.88em;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--accent-lilac);
+    code { font-family: var(--font-mono); font-size: 0.88em; }
+
+    /* ConradZn PrismUI Air Atmospheric Top Mesh (Ice-Blue + Warm Amber matching PrismUI icons) */
+    .hero-backdrop {
+      position: relative;
+      background:
+        radial-gradient(660px 420px at 14% 2%, var(--prism-ice), transparent 66%),
+        radial-gradient(640px 420px at 86% 4%, var(--prism-amber), transparent 66%),
+        radial-gradient(480px 260px at 50% 0%, rgba(255, 255, 255, 0.85), transparent 72%),
+        var(--bg);
     }
 
-    /* Floating Pill Navbar */
-    .header-wrap {
-      position: fixed;
-      top: 14px;
-      left: 0;
-      right: 0;
-      z-index: 50;
-      padding: 0 16px;
-      pointer-events: none;
-    }
-
-    .header-bar {
-      pointer-events: auto;
-      max-width: 980px;
+    /* Header */
+    .site-header {
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 8px 12px 8px 16px;
-      border-radius: 9999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      backdrop-filter: blur(28px) saturate(2.1);
-      -webkit-backdrop-filter: blur(28px) saturate(2.1);
-      box-shadow: var(--shadow-sm);
+      padding: 26px 24px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
     }
-
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      font-weight: 650;
-      font-size: 15.5px;
-      letter-spacing: -0.02em;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.025em;
     }
-
     .brand-icon {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       display: block;
-      border-radius: 7px;
+      box-shadow: 0 3px 10px rgba(17, 19, 24, 0.14);
     }
-
-    .nav-right { display: flex; align-items: center; gap: 4px; }
-    .nav-link {
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      padding: 7px 12px;
-      border-radius: 9999px;
-      transition: all 0.18s ease;
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .nav-link:hover { color: var(--text); background: var(--surface-subtle); }
-
-    .github-pill {
+    .nav-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 13px;
+      gap: 16px;
+      padding: 9px 18px;
       border-radius: 9999px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      transition: border-color 0.18s ease;
+      background: rgba(255, 255, 255, 0.64);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 2px 14px rgba(17, 19, 24, 0.045);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3A3F4B;
     }
-    .github-pill:hover { border-color: var(--border-strong); }
-
-    main {
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 122px 20px 64px;
+    .nav-pill a:hover { color: var(--ink); }
+    .nav-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(17, 19, 24, 0.24); }
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.64);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 2px 14px rgba(17, 19, 24, 0.045);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #282C34;
+      transition: background 0.15s ease;
     }
+    .lang-btn:hover { background: rgba(255, 255, 255, 0.94); }
 
     /* Hero */
     .hero {
-      text-align: center;
-      max-width: 780px;
-      margin: 0 auto 62px;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
     }
-
-    .hero-icon {
-      width: 112px;
-      height: 112px;
-      display: block;
-      margin: 0 auto 22px;
-      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55));
+    .os-pill-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 40px;
     }
-
-    .badge {
+    .os-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
+      gap: 9px;
+      padding: 6px 15px 6px 11px;
       border-radius: 9999px;
-      border: 1px solid var(--border-strong);
-      background: rgba(17, 23, 37, 0.8);
-      color: var(--accent-lilac);
-      font-size: 12.5px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(17, 19, 24, 0.07);
+      box-shadow: 0 6px 22px rgba(17, 19, 24, 0.055);
+      font-size: 13px;
       font-weight: 600;
-      margin-bottom: 20px;
+      color: #232730;
     }
-
-    .badge-dot {
-      width: 7px;
-      height: 7px;
+    .status-dot {
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: var(--accent-green);
-      box-shadow: 0 0 8px var(--accent-green);
+      background: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
     }
 
+    .hero-content {
+      max-width: 780px;
+      margin: 0 auto;
+    }
     h1 {
-      font-size: clamp(38px, 6vw, 60px);
-      line-height: 1.06;
-      letter-spacing: -0.035em;
-      font-weight: 700;
-      margin-bottom: 18px;
+      font-family: var(--font-display);
+      font-size: clamp(42px, 6.8vw, 74px);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.042em;
+      color: var(--ink);
+      margin-bottom: 22px;
     }
-
-    .grad-text {
-      background: var(--accent);
+    .hero-accent-line {
+      background: linear-gradient(110deg, var(--ink) 0%, var(--accent) 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
+    .hero-line-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .hero-inline-icon {
+      width: clamp(48px, 6vw, 70px);
+      height: clamp(48px, 6vw, 70px);
+      border-radius: 17px;
+      display: inline-block;
+      transform: rotate(-4deg);
+      box-shadow: 0 14px 32px rgba(17, 19, 24, 0.18);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      vertical-align: middle;
+    }
+    .hero-inline-icon:hover { transform: rotate(2deg) scale(1.05); }
 
-    .hero-sub {
-      font-size: clamp(16px, 2vw, 18.5px);
-      color: var(--text-secondary);
-      max-width: 660px;
-      margin: 0 auto 30px;
+    .hero-subtitle {
+      font-family: var(--font-display);
+      font-size: clamp(19px, 2.4vw, 23.5px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #2B303A;
+      margin-bottom: 16px;
+    }
+    .hero-story {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 580px;
+      margin-bottom: 28px;
+    }
+    .hero-story strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 600;
+      margin-top: 2px;
     }
 
+    /* ConradZn Sculpted Dual CTAs */
     .cta-row {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
+      align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
-
     .btn-primary {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       padding: 13px 24px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #D4D4D8 100%);
-      color: #09090B;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      font-weight: 650;
-      font-size: 15px;
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #1E212B 0%, #0E1015 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: 0 12px 28px rgba(14, 16, 21, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .btn-primary:hover { transform: translateY(-1px); opacity: 0.92; }
-
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(14, 16, 21, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
     .btn-secondary {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 13px 22px;
-      border-radius: 9999px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-solid);
-      color: var(--text);
-      font-weight: 600;
-      font-size: 15px;
-      transition: border-color 0.16s ease;
-    }
-    .btn-secondary:hover { border-color: var(--accent-violet); }
-
-    .meta-note {
-      font-size: 12.5px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-    }
-
-    /* Sections */
-    .section { margin-bottom: 72px; }
-    .section-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent-cyan);
-      margin-bottom: 8px;
-    }
-    .section-title {
-      font-size: clamp(26px, 3.6vw, 36px);
-      letter-spacing: -0.025em;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .section-desc {
-      color: var(--text-secondary);
-      max-width: 720px;
-      margin-bottom: 24px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(17, 19, 24, 0.14);
+      color: var(--ink);
+      font-family: var(--font-display);
       font-size: 15.5px;
-    }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-
-    .card {
-      padding: 24px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--surface-solid);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .card-tag {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
       font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--accent-cyan);
-      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+      box-shadow: 0 4px 14px rgba(17, 19, 24, 0.04);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
-    .card-tag.violet { color: var(--accent-violet); }
-    .card-tag.orange { color: var(--accent-orange); }
-    .card-tag.green  { color: var(--accent-green); }
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
 
-    .card h3 { font-size: 17px; font-weight: 650; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: var(--text-secondary); }
-
-    /* Pipeline diagram */
-    .pipeline {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-top: 16px;
-    }
-    .pipe-step {
-      padding: 16px 18px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-    }
-    .pipe-step strong { display: block; font-size: 14px; margin-bottom: 4px; }
-    .pipe-step .reg { font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan); display: block; margin-bottom: 6px; }
-    .pipe-step p { font-size: 13px; color: var(--text-secondary); }
-
-    /* Table */
-    .table-wrap {
-      overflow-x: auto;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--surface-solid);
-      box-shadow: var(--shadow-sm);
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
-    th {
-      font-weight: 650;
-      color: var(--text);
-      background: var(--surface-subtle);
+    .meta-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       font-size: 12.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      color: var(--ink-muted);
     }
-    tr:last-child td { border-bottom: none; }
-    td { color: var(--text-secondary); }
-    td:first-child { color: var(--text); font-weight: 550; }
-    .ok { color: var(--accent-green); font-weight: 650; }
-    .warn { color: var(--accent-amber); font-weight: 650; }
+    .meta-lines strong { color: #363B46; font-weight: 600; }
+    .meta-lines a { color: var(--accent); font-weight: 600; }
+    .meta-lines a:hover { text-decoration: underline; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 
-    /* Code & Callouts */
-    pre {
-      margin-top: 14px;
-      padding: 16px 18px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--accent-lilac);
-      overflow-x: auto;
+    /* Preview Frame */
+    .preview-section {
+      max-width: 1080px;
+      margin: 6px auto 104px;
+      padding: 0 24px;
     }
-
-    .callout {
-      margin-top: 16px;
-      padding: 16px 18px;
-      border-radius: 14px;
-      border: 1px solid var(--border-strong);
-      background: rgba(17, 23, 37, 0.72);
-      font-size: 14px;
-      color: var(--text-secondary);
+    .preview-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
     }
-    .callout strong { color: var(--text); }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 20px 44px;
-      color: var(--text-secondary);
+    .preview-tab {
+      padding: 8px 18px;
+      border-radius: 9999px;
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
       font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .footer-inner {
-      max-width: 980px;
+    .preview-tab:hover { color: var(--ink); border-color: rgba(17, 19, 24, 0.22); }
+    .preview-tab.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+    .preview-frame {
+      border-radius: 26px;
+      overflow: hidden;
+      background: #0F1117;
+      box-shadow: 0 28px 70px rgba(17, 19, 24, 0.13), 0 4px 18px rgba(17, 19, 24, 0.06);
+      border: 1px solid rgba(17, 19, 24, 0.08);
+      text-align: center;
+    }
+    .preview-frame img {
+      width: 100%;
+      max-height: 660px;
+      object-fit: contain;
+      height: auto;
+      display: block;
       margin: 0 auto;
+    }
+
+    /* Hardware Matrix (SharpScaler showcase) */
+    .matrix-card {
+      border-radius: 26px;
+      background:
+        radial-gradient(500px 260px at 88% 8%, rgba(8, 145, 178, 0.16), transparent 65%),
+        radial-gradient(420px 240px at 12% 92%, rgba(240, 146, 62, 0.14), transparent 65%),
+        #0D1017;
+      color: #F5F7FC;
+      padding: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 28px 70px rgba(17, 19, 24, 0.18);
+    }
+    .matrix-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
+      margin-bottom: 22px;
     }
-    .footer-inner a { color: var(--text); font-weight: 600; }
+    .matrix-pill {
+      padding: 6px 13px;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7DD3FC;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .matrix-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.03); }
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+    .matrix-table th, .matrix-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .matrix-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA6BA; background: rgba(255, 255, 255, 0.03); }
+    .matrix-table tr:last-child td { border-bottom: none; }
+    .matrix-table code { background: rgba(255, 255, 255, 0.08); padding: 2px 7px; border-radius: 6px; color: #E2E8F8; }
+    .m-ok { color: #34D399; font-weight: 600; }
+    .m-dim { color: #8A93A6; }
 
-    @media (max-width: 820px) {
-      .grid-2, .grid-3, .pipeline { grid-template-columns: 1fr; }
-      .nav-link { display: none; }
+    /* Features Grid (4-column unboxed two-tone SVG grid) */
+    .features-section {
+      max-width: 1020px;
+      margin: 0 auto 112px;
+      padding: 0 24px;
+    }
+    .section-heading {
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: clamp(30px, 4.2vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+      margin-bottom: 56px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 44px 30px;
+    }
+    .feat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 13px;
+    }
+    .feat-svg { width: 44px; height: 44px; display: block; }
+    .feat-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .accent-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    /* FAQ Split Editorial Section */
+    .faq-section {
+      max-width: 1020px;
+      margin: 0 auto 112px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+    .faq-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+    .faq-list { border-top: 1px solid var(--hairline); }
+    .faq-item { border-bottom: 1px solid var(--hairline); }
+    .faq-q {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .faq-sign {
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .faq-a {
+      display: none;
+      padding: 0 28px 22px 0;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-contact {
+      display: inline-block;
+      margin-top: 22px;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .faq-contact:hover { text-decoration: underline; }
+
+    /* Overlapping White Download Card + Light Footer */
+    .bottom-band {
+      position: relative;
+      background: linear-gradient(to bottom, var(--bg) 0px, var(--bg) 160px, var(--footer-bg) 160px, var(--footer-bg) 100%);
+    }
+    .download-card-wrap { padding: 0 24px; }
+    .download-card {
+      max-width: 820px;
+      margin: 0 auto 60px;
+      padding: 52px 32px 44px;
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid rgba(17, 19, 24, 0.05);
+      box-shadow: 0 22px 60px rgba(17, 19, 24, 0.065);
+      text-align: center;
+    }
+    .download-card h2 {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 26px;
+    }
+    .download-card .btn-primary { margin-bottom: 20px; }
+    .cli-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      padding: 9px 12px 9px 16px;
+      border-radius: 10px;
+      background: #F2F4F7;
+      border: 1px solid rgba(17, 19, 24, 0.07);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #232730;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .cli-dollar, .cli-hl { color: var(--accent); font-weight: 600; }
+    .cli-copy {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .cli-copy:hover { background: rgba(17, 19, 24, 0.08); }
+    .download-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+    .download-meta a { color: var(--accent); font-weight: 600; }
+
+    .light-footer {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 10px 24px 52px;
+    }
+    .footer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .footer-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(17, 19, 24, 0.08);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .footer-links {
+      display: flex;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #2B303A;
+      flex-wrap: wrap;
+    }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    /* Signature Pure-Black 4-App "More From ConradZn" Studio Bento */
+    .studio-section {
+      background: #000000;
+      color: #FFFFFF;
+      padding: 68px 24px 84px;
+    }
+    .studio-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .studio-heading {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #E5E7EB;
+      margin-bottom: 26px;
+    }
+    .studio-bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .studio-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 28px;
+      min-height: 256px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .studio-card:hover { transform: translateY(-4px); }
+    /* Asymmetric 2x2 bento layout: Row 1 = 7 + 5 cols, Row 2 = 5 + 7 cols */
+    .studio-card:nth-child(1) { grid-column: span 7; }
+    .studio-card:nth-child(2) { grid-column: span 5; }
+    .studio-card:nth-child(3) { grid-column: span 5; }
+    .studio-card:nth-child(4) { grid-column: span 7; }
+
+    .studio-card-obsidian {
+      background:
+        radial-gradient(380px 240px at 86% 88%, rgba(240, 146, 62, 0.24), transparent 65%),
+        radial-gradient(380px 240px at 14% 88%, rgba(75, 168, 255, 0.24), transparent 65%),
+        linear-gradient(150deg, #171922 0%, #0B0D12 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #FFFFFF;
+    }
+    .studio-card-ice {
+      background: linear-gradient(155deg, #D5E8FF 0%, #E7F0FF 52%, #F6ECFF 100%);
+      color: #111318;
+    }
+    .studio-card-amber {
+      background: linear-gradient(155deg, #FCE7D2 0%, #F5EFEA 55%, #E7EEF8 100%);
+      color: #111318;
+    }
+    .studio-card-slate {
+      background:
+        radial-gradient(380px 240px at 84% 16%, rgba(75, 168, 255, 0.22), transparent 65%),
+        radial-gradient(320px 220px at 18% 90%, rgba(240, 146, 62, 0.18), transparent 65%),
+        linear-gradient(150deg, #14171F 0%, #0A0C10 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #FFFFFF;
+    }
+
+    .studio-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .studio-app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: block;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+    .studio-tag {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.62;
+      letter-spacing: 0.02em;
+    }
+    .studio-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+      margin-bottom: 10px;
+    }
+    .studio-card-ice .studio-badge,
+    .studio-card-amber .studio-badge {
+      background: rgba(17, 19, 24, 0.09);
+    }
+    .studio-card h3 {
+      font-family: var(--font-display);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .studio-arrow { font-size: 18px; opacity: 0.55; transition: transform 0.2s ease, opacity 0.2s ease; }
+    .studio-card:hover .studio-arrow { transform: translate(2px, -2px); opacity: 1; }
+    .studio-card p {
+      font-size: 14px;
+      line-height: 1.52;
+      max-width: 420px;
+      opacity: 0.78;
+    }
+
+    @media (max-width: 880px) {
+      .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .faq-section { grid-template-columns: 1fr; gap: 20px; }
+      .studio-card:nth-child(n) { grid-column: span 12; }
+      .nav-pill { display: none; }
+    }
+    @media (max-width: 520px) {
+      .features-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="header-wrap">
-    <header class="header-bar">
+
+  <div class="hero-backdrop">
+    <header class="site-header">
       <a class="brand" href="#">
         <img class="brand-icon" src="./apple-touch-icon.png?v=3d6" alt="SharpScaler" />
         <span>SharpScaler</span>
       </a>
-      <nav class="nav-right">
-        <a class="nav-link" href="#pipeline">Pipeline</a>
-        <a class="nav-link" href="#hardware">Hardware</a>
-        <a class="nav-link" href="#modes">Modes</a>
-        <a class="nav-link" href="#install">Install</a>
-        <a class="github-pill" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">GitHub ↗</a>
-      </nav>
+      <div class="header-actions">
+        <nav class="nav-pill">
+          <a href="#preview" data-i18n="navPreview">Preview</a>
+          <span class="nav-dot"></span>
+          <a href="#features" data-i18n="navFeatures">Features</a>
+          <span class="nav-dot"></span>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <button class="lang-btn" id="langBtn" title="Switch language">文A <span id="langCode">EN</span></button>
+      </div>
     </header>
+
+    <section class="hero">
+      <div class="os-pill-wrap">
+        <div class="os-pill">
+          <span class="status-dot"></span>
+          <span data-i18n="osPill">v2.2.0 · Intel Pipe Scaler &amp; Native HiDPI</span>
+        </div>
+      </div>
+
+      <div class="hero-content">
+        <h1>
+          <span data-i18n="h1_1">Razor-Sharp</span><br />
+          <span class="hero-line-with-icon">
+            <span class="hero-accent-line" data-i18n="h1_2">Intel Display</span>
+            <img class="hero-inline-icon" src="./apple-touch-icon.png?v=3d6" alt="SharpScaler icon" />
+          </span><br />
+          <span data-i18n="h1_3">Scaling</span>
+        </h1>
+
+        <p class="hero-subtitle" data-i18n="heroSub">Lilu Kext &amp; Native Control Studio for Intel Pipe Scaler and 2× HiDPI</p>
+
+        <p class="hero-story">
+          <span data-i18n="story1">macOS locks Intel&#x27;s hardware scaler to one soft default filter.</span>
+          <strong data-i18n="story2">SharpScaler unlocks live HQ filters, 1:1 geometry, and zero-overhead HiDPI.</strong>
+        </p>
+
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/download/v2.2.0/SharpScaler-2.2.0-App.zip">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+            <span data-i18n="ctaDownload">Download SharpScaler</span>
+          </a>
+          <a class="btn-secondary" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noopener">
+            <span data-i18n="ctaGithub">View on GitHub</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="meta-lines">
+          <div class="meta-row">
+            <span data-i18n="metaReq">Intel SKL / KBL / CFL / ICL · macOS 13 – 26</span>
+            <span><span data-i18n="metaVer">Version</span> <strong>2.2.0</strong></span>
+            <a href="https://github.com/ConradZn/SharpScaler/releases/download/v2.2.0/SharpScaler-1.1.0-RELEASE.zip" data-i18n="metaAlt">Download SharpScaler.kext</a>
+            <a href="https://github.com/ConradZn/SharpScaler/releases" target="_blank" rel="noopener" data-i18n="metaRel">Releases</a>
+          </div>
+          <div class="meta-row">
+            <span data-i18n="metaExtra">Lilu 1.6+ · WhateverGreen-Safe · Native HiDPI Engine</span>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <main>
-    <section class="hero">
-      <img class="hero-icon" src="./assets/icon.png?v=3d6" alt="SharpScaler PrismUI v3 Icon" />
-      <div class="badge"><span class="badge-dot"></span> macOS 13–26 Tahoe · Intel SKL / KBL / CFL / ICL · Lilu Plugin</div>
-      <h1>Hardware <span class="grad-text">Intel Pipe Scaler</span> Control for macOS</h1>
-      <p class="hero-sub">
-        Lightweight Lilu kernel plugin (<code>SharpScaler.kext</code>) and native Menu Bar app (<code>SharpScaler.app</code>)
-        for VBlank-synchronized filter switching (<code>PS_CTRL</code>), pixel-perfect <strong>1:1 Centered</strong> &amp;
-        <strong>Integer Scale</strong> geometry across all 3 display pipes, and Gen11 <strong>Nearest-Neighbor</strong> coefficients — completely WhateverGreen-safe.
-      </p>
-      <div class="cta-row">
-        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/latest" target="_blank" rel="noreferrer">Download v2.2.0</a>
-        <a class="btn-secondary" href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noreferrer">View on GitHub</a>
-      </div>
-      <div class="meta-note">x86_64 · WhateverGreen-safe · kill-switch -ssoff · zero overhead in Release</div>
-    </section>
-
-    <section id="pipeline" class="section">
-      <div class="section-eyebrow">How It Works</div>
-      <h2 class="section-title">Inside the Intel Display Engine Pipeline</h2>
-      <p class="section-desc">
-        In non-HiDPI scaled modes (e.g. <code>1440×810</code> on a <code>1920×1080</code> panel), macOS renders a lightweight 1× framebuffer
-        without 2× HiDPI GPU overhead and delegates full-panel upscaling to the hardware <strong>Pipe Scaler (<code>PS_1A</code>)</strong>.
-      </p>
-
-      <div class="card">
-        <div class="pipeline">
-          <div class="pipe-step">
-            <strong>1. Framebuffer in RAM</strong>
-            <span class="reg">PIPE_SRCSZ_A · 0x6001C</span>
-            <p>Actual scanout render size (e.g. <code>1440×810</code>). macOS screenshots capture the image at this stage.</p>
-          </div>
-          <div class="pipe-step">
-            <strong>2. Hardware Pipe Scaler</strong>
-            <span class="reg">PS_CTRL_1_A · 0x68180</span>
-            <p>macOS locks this to soft <code>0x80000000</code> (<code>medium-7x5</code>). SharpScaler overrides filter bits, HQ mode, and Gen11 coefficients.</p>
-          </div>
-          <div class="pipe-step">
-            <strong>3. Output Window &amp; VBlank Latch</strong>
-            <span class="reg">PS_WIN_POS (0x68170) / SZ (0x68174)</span>
-            <p>After evading the VBlank boundary via <code>PIPE_DSL</code>, writing <code>PS_CTRL → PS_WIN_POS → PS_WIN_SZ</code> latches atomically on the next VBlank (~16 ms).</p>
+  <section class="preview-section" id="preview">
+    <div class="matrix-card">
+      <div class="matrix-header">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <img src="./assets/icon.png?v=3d6" width="52" height="52" alt="SharpScaler" style="border-radius:13px;" />
+          <div>
+            <div style="font-weight:700;font-size:18px;color:#F5F7FC;">SharpScaler Hardware Pipeline</div>
+            <div style="font-size:13px;color:#9CA6BA;" data-i18n="matrixSub">Live Intel Pipe Scaler register control (PS_CTRL_1_A · PS_WIN_POS · PS_WIN_SZ)</div>
           </div>
         </div>
-        <div class="callout">
-          <strong>Why screenshots won't show scaler changes:</strong> macOS <code>Cmd+Shift+4</code> captures the raw framebuffer in Stage 1 (before the hardware Pipe Scaler). Filter and 1:1 geometry changes happen downstream on the physical panel scanout.
-        </div>
+        <span class="matrix-pill">WEG-Safe · Lilu 1.6+</span>
       </div>
-    </section>
-
-    <section id="hardware" class="section">
-      <div class="section-eyebrow">Supported Intel iGPUs</div>
-      <h2 class="section-title">Gen9 / Gen9.5 (UHD 620) vs. Gen11 (Ice Lake) Capabilities</h2>
-      <p class="section-desc">
-        SharpScaler automatically detects the active Intel framebuffer kext and exposes only the hardware features supported by that silicon.
-      </p>
-
-      <div class="table-wrap">
-        <table>
+      <div class="matrix-table-wrap">
+        <table class="matrix-table">
           <thead>
             <tr>
-              <th>Intel iGPU</th>
-              <th>macOS Framebuffer Kext</th>
-              <th>PS_CTRL Filters</th>
-              <th>1:1 Centered / Integer k×</th>
-              <th>Nearest-Neighbor (PS_COEF)</th>
+              <th data-i18n="mCol1">Intel iGPU Generation</th>
+              <th>Framebuffer Kext</th>
+              <th data-i18n="mCol3">PS_CTRL Filters</th>
+              <th data-i18n="mCol4">1:1 &amp; Integer k×</th>
+              <th data-i18n="mCol5">HW Nearest (PS_COEF)</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Skylake (Gen9)</td>
-              <td><code>AppleIntelSKLGraphicsFramebuffer</code></td>
-              <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Yes (pixel-perfect)</td>
-              <td class="warn">No (Gen9 HW limit)</td>
-            </tr>
-            <tr>
-              <td>Kaby Lake (Gen9.5)</td>
-              <td><code>AppleIntelKBLGraphicsFramebuffer</code></td>
-              <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Yes (pixel-perfect)</td>
-              <td class="warn">No (Gen9.5 HW limit)</td>
-            </tr>
-            <tr>
-              <td>Coffee / Whiskey Lake (UHD 620)</td>
-              <td><code>AppleIntelCFLGraphicsFramebuffer</code></td>
-              <td class="ok">Medium / Edge / HQ / Bilinear</td>
-              <td class="ok">Yes (pixel-perfect)</td>
-              <td class="warn">No (Gen9.5 HW limit)</td>
-            </tr>
-            <tr>
-              <td>Ice Lake (Gen11, 10th Gen)</td>
-              <td><code>AppleIntelICLLPGraphicsFramebuffer</code></td>
-              <td class="ok">Medium / Edge / Bilinear</td>
-              <td class="ok">Yes (pixel-perfect)</td>
-              <td class="ok">Yes (17×7 coefficients)</td>
-            </tr>
+            <tr><td><strong>Skylake (Gen9)</strong></td><td><code>AppleIntelSKLGraphicsFramebuffer</code></td><td>Medium · Edge · HQ · Bilinear</td><td class="m-ok">✓ Live</td><td class="m-dim">Gen9 HW limit</td></tr>
+            <tr><td><strong>Kaby Lake (Gen9.5)</strong></td><td><code>AppleIntelKBLGraphicsFramebuffer</code></td><td>Medium · Edge · HQ · Bilinear</td><td class="m-ok">✓ Live</td><td class="m-dim">Gen9.5 HW limit</td></tr>
+            <tr><td><strong>Coffee / Whiskey Lake</strong></td><td><code>AppleIntelCFLGraphicsFramebuffer</code></td><td>Medium · Edge · HQ · Bilinear</td><td class="m-ok">✓ Live</td><td class="m-dim">Use HW Pipe 2× HiDPI</td></tr>
+            <tr><td><strong>Ice Lake (Gen11)</strong></td><td><code>AppleIntelICLLPGraphicsFramebuffer</code></td><td>Medium · Edge · Bilinear</td><td class="m-ok">✓ Live</td><td class="m-ok">✓ 17×7 Nearest</td></tr>
           </tbody>
         </table>
       </div>
-
-      <div class="callout">
-        <strong>Hardware note for UHD 620 (Gen9/9.5):</strong> Intel introduced programmable <code>PS_COEF_SET0/1</code> coefficient tables starting with Gen10/Gen11 (Ice Lake). On Gen9/9.5 (UHD 620), all built-in <code>PS_CTRL</code> filters are interpolating; for crisp zero-blur pixels on UHD 620, use <strong>1:1 Centered</strong>, <strong>Integer Scale (k×)</strong>, and tune <strong><code>AppleFontSmoothing</code></strong> directly in <code>SharpScaler.app</code>.
-      </div>
-    </section>
-
-    <section id="modes" class="section">
-      <div class="section-eyebrow">Scaler Modes</div>
-      <h2 class="section-title">Live Switching Without Reboots or sudo</h2>
-      <p class="section-desc">
-        <code>SharpScaler.app</code> talks to the kext via a strictly whitelisted <code>IOService::setProperties</code> interface — press <code>1–5</code> for filters and <code>F / C / I</code> for output geometry with instant VBlank application.
-      </p>
-
-      <div class="grid-3">
-        <div class="card">
-          <span class="card-tag">0x80000000 · Key 1</span>
-          <h3>Medium 7×5</h3>
-          <p>Default macOS filter (<code>PS_FILTER_MEDIUM</code>, bits <code>24:23 = 00</code>). Standard smoothing 7×5 polyphase interpolation.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag violet">0x81000000 · Key 2</span>
-          <h3>Edge Enhance</h3>
-          <p>Enables Intel's hardware edge-enhancing filter (<code>PS_FILTER_EDGE_ENHANCE</code>, bits <code>24:23 = 10</code>) in dynamic scaler mode.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag violet">0x91000000 · Key 3</span>
-          <h3>HQ 7×5 + Edge Enhance</h3>
-          <p>Forces High-Quality 7×5 mode (<code>PS_SCALER_MODE_HQ</code>, bit <code>28 = 1</code>) combined with <code>Edge Enhance</code> on Gen9/9.5.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">0x81800000 · Key 4</span>
-          <h3>Bilinear (A/B Test)</h3>
-          <p>Switches to simple 2×2 bilinear interpolation (<code>PS_FILTER_BILINEAR</code>, bits <code>24:23 = 11</code>) for direct visual comparison.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag green">0x80800000 · Key 5 (ICL)</span>
-          <h3>Nearest-Neighbor (Gen11)</h3>
-          <p>Programs 17 phases × 7 taps (<code>0x0800</code> / <code>0x3000</code>) into <code>PS_COEF_SET0/1</code> and selects <code>PS_FILTER_PROGRAMMED</code>.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag orange">F / C / I · Geometry</span>
-          <h3>1:1 Centered &amp; Integer k×</h3>
-          <p>Computes centered <code>PS_WIN_POS</code> and <code>PS_WIN_SZ</code> for exact 1:1 or integer <code>k×</code> panel output with zero interpolation blur.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="install" class="section">
-      <div class="section-eyebrow">OpenCore &amp; Diagnostics</div>
-      <h2 class="section-title">Installation, Boot-Args &amp; Kill-Switch</h2>
-      <p class="section-desc">
-        SharpScaler never multi-routes <code>ReadRegister32</code> or <code>WriteRegister32</code> — it resolves them directly via <code>KernelPatcher::solveSymbol</code>, ensuring 100% compatibility with <code>WhateverGreen.kext</code>.
-      </p>
-
-      <div class="grid-2">
-        <div class="card">
-          <span class="card-tag green">1. OpenCore Kernel → Add</span>
-          <h3>Place After Lilu and WhateverGreen</h3>
-          <p>Copy <code>SharpScaler.kext</code> into <code>EFI/OC/Kexts/</code>:</p>
-          <pre>&lt;dict&gt;
-  &lt;key&gt;Arch&lt;/key&gt;&lt;string&gt;x86_64&lt;/string&gt;
-  &lt;key&gt;BundlePath&lt;/key&gt;&lt;string&gt;SharpScaler.kext&lt;/string&gt;
-  &lt;key&gt;Enabled&lt;/key&gt;&lt;true/&gt;
-  &lt;key&gt;ExecutablePath&lt;/key&gt;&lt;string&gt;Contents/MacOS/SharpScaler&lt;/string&gt;
-  &lt;key&gt;MinKernel&lt;/key&gt;&lt;string&gt;22.0.0&lt;/string&gt;
-  &lt;key&gt;PlistPath&lt;/key&gt;&lt;string&gt;Contents/Info.plist&lt;/string&gt;
-&lt;/dict&gt;</pre>
-        </div>
-
-        <div class="card">
-          <span class="card-tag">2. NVRAM Boot-Args &amp; Live Status</span>
-          <h3>Kill-Switch &amp; No-sudo Telemetry</h3>
-          <p>Read-only by default without boot-args. Add <code>-ssoff</code> to disable everything immediately.</p>
-          <pre>-ssoff         # Kill-switch (disables all hooks &amp; MMIO)
-ssfilter=2     # 0=off 1=med 2=edge 3=bilin 4=nn(ICL)
-ssgeom=0       # 0=full 1=1:1-centered 2=integer
--sshq          # Force HQ 7×5 (Gen9/9.5)
--ssdryrun      # Read-only diagnostics only
-
-# Live MMIO state without sudo:
-ioreg -rc SharpScaler -w 0</pre>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="footer-inner">
-      <span><a href="https://github.com/ConradZn">ConradZn</a> · SharpScaler (PrismUI v3)</span>
-      <span>Built with <a href="https://github.com/acidanthera/Lilu" target="_blank" rel="noreferrer">Lilu</a> &amp; <a href="https://github.com/acidanthera/MacKernelSDK" target="_blank" rel="noreferrer">MacKernelSDK</a></span>
     </div>
-  </footer>
+  </section>
+
+  <section class="features-section" id="features">
+    <h2 class="section-heading" data-i18n="featHeading">SharpScaler Features</h2>
+    <div class="features-grid">
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="6" y="9" width="32" height="22" rx="4" stroke="#111" stroke-width="2.1"/><path d="M16 36h12M22 31v5" stroke="#111" stroke-width="2.1" stroke-linecap="round"/><path d="M13 16h8v8h-8z" stroke="var(--accent)" stroke-width="2"/></svg>
+        <div class="feat-title" data-i18n="f_1">Live PS_CTRL<br/>Filter Switching</div>
+        <span class="accent-pill" data-i18n="ftag_1">No Reboot</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="6" stroke="#111" stroke-width="2.1"/><path d="M15 29 29 15M22 15h7v7M22 29h-7v-7" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="feat-title" data-i18n="f_2">Native 2× HiDPI<br/>Zero Mirroring</div>
+        <span class="accent-pill" data-i18n="ftag_2">HW Pipe</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="9" stroke="#111" stroke-width="2.1"/><path d="M22 14v16M14 22h16" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div class="feat-title" data-i18n="f_3">1:1 Centered &amp;<br/>Integer Scale k×</div>
+        <span class="accent-pill" data-i18n="ftag_3">~16 ms</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="13" y="13" width="18" height="18" rx="4" stroke="#111" stroke-width="2.1"/><rect x="18" y="18" width="8" height="8" rx="2" stroke="var(--accent)" stroke-width="2"/><path d="M18 8v5m8-5v5m-8 18v5m8-5v5M8 18h5m-5 8h5m18-8h5m-5 8h5" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="feat-title" data-i18n="f_4">Live Intel iGPU<br/>&amp; VRAM Telemetry</div>
+        <span class="accent-pill" data-i18n="ftag_4">0% Idle</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M24 7 11 24h10l-1 13 13-17H23l1-13Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="12" r="3" fill="var(--accent)"/></svg>
+        <div class="feat-title" data-i18n="f_5">Gen11 Hardware<br/>Nearest-Neighbor</div>
+        <span class="accent-pill" data-i18n="ftag_5">Ice Lake</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M22 7 34 12v9c0 8-5.2 13.8-12 16-6.8-2.2-12-8-12-16v-9L22 7Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><path d="m17 22 3.5 3.5L27 19" stroke="var(--accent)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="feat-title" data-i18n="f_6">WhateverGreen-Safe<br/>&amp; -ssoff Switch</div>
+        <span class="accent-pill" data-i18n="ftag_6">Lilu 1.6+</span>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="7" y="27" width="30" height="8" rx="4" stroke="#111" stroke-width="2.1"/><rect x="13" y="12" width="18" height="10" rx="3" stroke="var(--accent)" stroke-width="2.1"/><path d="M22 22v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="feat-title" data-i18n="f_7">Menu Bar Popover<br/>&amp; LaunchAgent</div>
+      </div>
+      <div class="feat-item">
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M9 28c6.5 4.2 15.5 4.2 21.5-1.5 3.6-3.4 5-8.5 3.2-13.5-2.6 4.4-7.2 7.2-12.5 7.4 3.5-3.2 5.4-7.6 5.2-11.4-4 3.6-9.2 6.8-15.4 7.6 3.2 2.4 6.6 4.2 10.5 5.4-4.2 1.8-8.6 3.5-12.5 6Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="31" r="5" stroke="var(--accent)" stroke-width="2.1"/></svg>
+        <div class="feat-title" data-i18n="f_8">No-Sudo IOReg<br/>Register Snapshots</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq-section" id="faq">
+    <h2 class="faq-title">FAQs</h2>
+    <div>
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-q" type="button">
+            <span data-i18n="q_1">Which Intel iGPUs are supported?</span>
+            <span class="faq-sign">−</span>
+          </button>
+          <div class="faq-a" data-i18n="a_1">Skylake (Gen9), Kaby Lake (Gen9.5), Coffee/Whiskey Lake (UHD 620/630), and Ice Lake (Gen11). All support live PS_CTRL filters and 1:1 / Integer geometry; Gen11 Ice Lake also supports hardware Nearest-Neighbor PS_COEF tables.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            <span data-i18n="q_2">Does SharpScaler conflict with WhateverGreen.kext?</span>
+            <span class="faq-sign">+</span>
+          </button>
+          <div class="faq-a" data-i18n="a_2">No. SharpScaler resolves ReadRegister32 / WriteRegister32 directly via KernelPatcher::solveSymbol instead of multi-routing them, preventing Lilu short-jump conflicts.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            <span data-i18n="q_3">How do I safely disable the kext if needed?</span>
+            <span class="faq-sign">+</span>
+          </button>
+          <div class="faq-a" data-i18n="a_3">Add -ssoff to your OpenCore boot-args. Without boot-args the plugin starts safely read-only until you choose a profile in SharpScaler.app.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">
+            <span data-i18n="q_4">How does Native HiDPI differ from virtual-display apps?</span>
+            <span class="faq-sign">+</span>
+          </button>
+          <div class="faq-a" data-i18n="a_4">SharpScaler writes Apple-native DisplayOverrides directly for your panel VendorID/ProductID — single framebuffer, zero virtual-display mirroring overhead on Intel integrated graphics.</div>
+        </div>
+      </div>
+      <a class="faq-contact" href="https://github.com/ConradZn/SharpScaler/issues" target="_blank" rel="noopener" data-i18n="faqLink">Open an issue on GitHub →</a>
+    </div>
+  </section>
+
+  <div class="bottom-band">
+    <div class="download-card-wrap">
+      <div class="download-card">
+        <h2 data-i18n="dlHeading">SharpScaler — Intel Pipe Scaler<br/>&amp; HiDPI Studio for macOS</h2>
+        <a class="btn-primary" href="https://github.com/ConradZn/SharpScaler/releases/download/v2.2.0/SharpScaler-2.2.0-App.zip">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span data-i18n="ctaDownload">Download SharpScaler</span>
+        </a>
+        <br />
+        <div class="cli-pill">
+          <span class="cli-dollar">$</span>
+          <span>git clone https://github.com/ConradZn/SharpScaler &amp;&amp; cd SharpScaler &amp;&amp; <span class="cli-hl">./scripts/build-app.sh</span></span>
+          <button class="cli-copy" id="copyCli" type="button" data-i18n="copyBtn">Copy</button>
+        </div>
+        <div class="download-meta">
+          <span data-i18n="metaReq">Intel SKL / KBL / CFL / ICL · macOS 13 – 26</span>
+          <span>v2.2.0 · Open Source</span>
+          <a href="https://github.com/ConradZn/SharpScaler/releases/download/v2.2.0/SharpScaler-1.1.0-RELEASE.zip" data-i18n="metaAlt">Download SharpScaler.kext</a>
+          <a href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </div>
+
+    <footer class="light-footer">
+      <div class="footer-top">
+        <a class="brand" href="#">
+          <img class="brand-icon" src="./apple-touch-icon.png?v=3d6" alt="SharpScaler" />
+          <span>SharpScaler</span>
+        </a>
+        <a href="https://github.com/ConradZn/SharpScaler" target="_blank" rel="noopener" style="font-size:13.5px;font-weight:600;color:#222;">GitHub ↗</a>
+      </div>
+      <div class="footer-mid">
+        <a href="https://github.com/ConradZn" target="_blank" rel="noopener" style="font-weight:600;color:#222;">github.com/ConradZn</a>
+        <div class="footer-links">
+          <a href="https://github.com/ConradZn/SharpScaler/releases" target="_blank" rel="noopener" data-i18n="metaRel">Releases</a>
+          <a href="https://conradzn.github.io/Moshi/">Moshi</a>
+          <a href="https://conradzn.github.io/Glyph/">Glyph</a>
+          <a href="https://conradzn.github.io/Aera/">Aera</a>
+          <a href="https://conradzn.github.io/LenSMC/">LenSMC</a>
+        </div>
+      </div>
+      <div class="footer-bot">
+        <span>© 2026 <strong>ConradZn</strong>. Open Source.</span>
+        <span data-i18n="footerNote">Crafted natively for macOS by ConradZn.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Pure-Black 4-App Studio Bento Showcase -->
+  <section class="studio-section">
+    <div class="studio-inner">
+      <h3 class="studio-heading" data-i18n="studioHeading">More From ConradZn</h3>
+      <div class="studio-bento">
+        <a class="studio-card studio-card-obsidian" href="https://conradzn.github.io/Moshi/" target="_blank" rel="noopener">
+          <div class="studio-card-top">
+            <img class="studio-app-icon" src="https://conradzn.github.io/Moshi/favicon.svg?v=3" alt="Moshi" />
+            <span class="studio-tag">macOS · SwiftUI · Launcher</span>
+          </div>
+          <div class="studio-card-body">
+            <span class="studio-badge" data-i18n="studioOpen">Open Source</span>
+            <h3>Moshi <span class="studio-arrow">↗</span></h3>
+            <p data-i18n="studio_Moshi">macOS 27-style floating Applications launcher with auto Light &amp; Dark Mode, 60 FPS scrolling, and zero Dock dot.</p>
+          </div>
+        </a>
+        <a class="studio-card studio-card-ice" href="https://conradzn.github.io/Glyph/" target="_blank" rel="noopener">
+          <div class="studio-card-top">
+            <img class="studio-app-icon" src="https://conradzn.github.io/Glyph/favicon.svg?v=3d5" alt="Glyph" />
+            <span class="studio-tag">macOS · SwiftUI · Icons</span>
+          </div>
+          <div class="studio-card-body">
+            <span class="studio-badge" data-i18n="studioOpen">Open Source</span>
+            <h3>Glyph <span class="studio-arrow">↗</span></h3>
+            <p data-i18n="studio_Glyph">Native macOS icon customizer — works with SIP On (apps, folders, Dock Launchers) and 1-click Bulk SSV Icon Packs.</p>
+          </div>
+        </a>
+        <a class="studio-card studio-card-amber" href="https://conradzn.github.io/Aera/" target="_blank" rel="noopener">
+          <div class="studio-card-top">
+            <img class="studio-app-icon" src="https://conradzn.github.io/Aera/favicon.svg?v=3d5" alt="Aera" />
+            <span class="studio-tag">macOS · OpenCore · Touchpad</span>
+          </div>
+          <div class="studio-card-body">
+            <span class="studio-badge" data-i18n="studioOpen">Open Source</span>
+            <h3>Aera <span class="studio-arrow">↗</span></h3>
+            <p data-i18n="studio_Aera">Zero-delay double-tap-to-drag for macOS &amp; OpenCore — instant 0 ms finger lift release like Windows Precision Touchpad.</p>
+          </div>
+        </a>
+        <a class="studio-card studio-card-slate" href="https://conradzn.github.io/LenSMC/" target="_blank" rel="noopener">
+          <div class="studio-card-top">
+            <img class="studio-app-icon" src="https://conradzn.github.io/LenSMC/favicon.svg?v=3d5" alt="LenSMC" />
+            <span class="studio-tag">macOS · Kext + SwiftUI · Lenovo</span>
+          </div>
+          <div class="studio-card-body">
+            <span class="studio-badge" data-i18n="studioOpen">Open Source</span>
+            <h3>LenSMC <span class="studio-arrow">↗</span></h3>
+            <p data-i18n="studio_LenSMC">Updated Lenovo SMC kernel driver &amp; native companion app with 65+ model detection, DYTC profiles, and localized HUDs.</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const shots = {};
+    const i18n = {"en": {"navPreview": "Preview", "navFeatures": "Features", "osPill": "v2.2.0 · Intel Pipe Scaler & Native HiDPI", "h1_1": "Razor-Sharp", "h1_2": "Intel Display", "h1_3": "Scaling", "heroSub": "Lilu Kext & Native Control Studio for Intel Pipe Scaler and 2× HiDPI", "story1": "macOS locks Intel's hardware scaler to one soft default filter.", "story2": "SharpScaler unlocks live HQ filters, 1:1 geometry, and zero-overhead HiDPI.", "ctaDownload": "Download SharpScaler", "ctaGithub": "View on GitHub", "metaReq": "Intel SKL / KBL / CFL / ICL · macOS 13 – 26", "metaVer": "Version", "metaAlt": "Download SharpScaler.kext", "metaRel": "Releases", "metaExtra": "Lilu 1.6+ · WhateverGreen-Safe · Native HiDPI Engine", "featHeading": "SharpScaler Features", "faqLink": "Open an issue on GitHub →", "dlHeading": "SharpScaler — Intel Pipe Scaler<br/>&amp; HiDPI Studio for macOS", "copyBtn": "Copy", "copiedBtn": "Copied!", "footerNote": "Crafted natively for macOS by ConradZn.", "studioHeading": "More From ConradZn", "studioOpen": "Open Source", "matrixSub": "Live Intel Pipe Scaler register control (PS_CTRL_1_A · PS_WIN_POS · PS_WIN_SZ)", "mCol1": "Intel iGPU Generation", "mCol3": "PS_CTRL Filters", "mCol4": "1:1 & Integer k×", "mCol5": "HW Nearest (PS_COEF)", "f_1": "Live PS_CTRL<br/>Filter Switching", "ftag_1": "No Reboot", "f_2": "Native 2× HiDPI<br/>Zero Mirroring", "ftag_2": "HW Pipe", "f_3": "1:1 Centered &amp;<br/>Integer Scale k×", "ftag_3": "~16 ms", "f_4": "Live Intel iGPU<br/>&amp; VRAM Telemetry", "ftag_4": "0% Idle", "f_5": "Gen11 Hardware<br/>Nearest-Neighbor", "ftag_5": "Ice Lake", "f_6": "WhateverGreen-Safe<br/>&amp; -ssoff Switch", "ftag_6": "Lilu 1.6+", "f_7": "Menu Bar Popover<br/>&amp; LaunchAgent", "f_8": "No-Sudo IOReg<br/>Register Snapshots", "q_1": "Which Intel iGPUs are supported?", "a_1": "Skylake (Gen9), Kaby Lake (Gen9.5), Coffee/Whiskey Lake (UHD 620/630), and Ice Lake (Gen11). All support live PS_CTRL filters and 1:1 / Integer geometry; Gen11 Ice Lake also supports hardware Nearest-Neighbor PS_COEF tables.", "q_2": "Does SharpScaler conflict with WhateverGreen.kext?", "a_2": "No. SharpScaler resolves ReadRegister32 / WriteRegister32 directly via KernelPatcher::solveSymbol instead of multi-routing them, preventing Lilu short-jump conflicts.", "q_3": "How do I safely disable the kext if needed?", "a_3": "Add -ssoff to your OpenCore boot-args. Without boot-args the plugin starts safely read-only until you choose a profile in SharpScaler.app.", "q_4": "How does Native HiDPI differ from virtual-display apps?", "a_4": "SharpScaler writes Apple-native DisplayOverrides directly for your panel VendorID/ProductID — single framebuffer, zero virtual-display mirroring overhead on Intel integrated graphics.", "studio_Moshi": "macOS 27-style floating Applications launcher with auto Light & Dark Mode, 60 FPS scrolling, and zero Dock dot.", "studio_Glyph": "Native macOS icon customizer — works with SIP On (apps, folders, Dock Launchers) and 1-click Bulk SSV Icon Packs.", "studio_Aera": "Zero-delay double-tap-to-drag for macOS & OpenCore — instant 0 ms finger lift release like Windows Precision Touchpad.", "studio_LenSMC": "Updated Lenovo SMC kernel driver & native companion app with 65+ model detection, DYTC profiles, and localized HUDs."}, "cs": {"navPreview": "Ukázka", "navFeatures": "Funkce", "osPill": "v2.2.0 · Intel Pipe Scaler & Nativní HiDPI", "h1_1": "Ostré škálování", "h1_2": "pro Intel", "h1_3": "displeje", "heroSub": "Lilu plugin a nativní Studio pro Intel Pipe Scaler a nativní 2× HiDPI", "story1": "macOS zamyká hardwarový Intel scaler na jeden měkký filtr.", "story2": "SharpScaler odemyká živé HQ filtry, 1:1 geometrii i čisté nativní HiDPI.", "ctaDownload": "Stáhnout SharpScaler", "ctaGithub": "Zdroj na GitHubu", "metaReq": "Intel SKL / KBL / CFL / ICL · macOS 13 – 26", "metaVer": "Verze", "metaAlt": "Stáhnout SharpScaler.kext", "metaRel": "Všechny verze", "metaExtra": "Lilu 1.6+ · WhateverGreen-Safe · Nativní HiDPI Engine", "featHeading": "Co SharpScaler umí", "faqLink": "Napsat návrh nebo chybu na GitHub →", "dlHeading": "SharpScaler — Intel Pipe Scaler<br/>a HiDPI Studio pro macOS", "copyBtn": "Kopírovat", "copiedBtn": "Zkopírováno!", "footerNote": "Vytvořeno nativně pro macOS od ConradZn.", "studioHeading": "Další aplikace od ConradZn", "studioOpen": "Open Source", "matrixSub": "Živé ovládání registrů Intel Pipe Scaleru (PS_CTRL_1_A · PS_WIN_POS · PS_WIN_SZ)", "mCol1": "Generace Intel iGPU", "mCol3": "PS_CTRL filtry", "mCol4": "1:1 & Integer k×", "mCol5": "HW Nearest (PS_COEF)", "f_1": "Živé přepínání<br/>PS_CTRL filtrů", "ftag_1": "Bez restartu", "f_2": "Nativní 2× HiDPI<br/>bez zrcadlení", "ftag_2": "HW Pipe", "f_3": "1:1 na střed a<br/>Integer Scale k×", "ftag_3": "~16 ms", "f_4": "Živá telemetrie<br/>Intel iGPU &amp; VRAM", "ftag_4": "0 % Idle", "f_5": "Gen11 hardwarový<br/>Nearest-Neighbor", "ftag_5": "Ice Lake", "f_6": "Bezpečné s WEG<br/>+ pojistka -ssoff", "ftag_6": "Lilu 1.6+", "f_7": "Menu Bar Popover<br/>a auto-aplikace", "f_8": "IOReg telemetrie<br/>bez sudo", "q_1": "Které Intel iGPU jsou podporované?", "a_1": "Skylake (Gen9), Kaby Lake (Gen9.5), Coffee/Whiskey Lake (UHD 620/630) a Ice Lake (Gen11). Všechny umí živé PS_CTRL filtry a 1:1 / Integer geometrii; Gen11 Ice Lake navíc hardwarový Nearest-Neighbor.", "q_2": "Koliduje SharpScaler s WhateverGreen.kext?", "a_2": "Ne. SharpScaler řeší ReadRegister32 / WriteRegister32 přímo přes KernelPatcher::solveSymbol, takže nikdy nevzniká Lilu konflikt s WhateverGreen.", "q_3": "Jak kext bezpečně vypnout v případě potřeby?", "a_3": "Stačí přidat boot-arg -ssoff do OpenCore. Bez boot-argů navíc plugin startuje bezpečně v read-only režimu, dokud si profil nezapneš v aplikaci.", "q_4": "V čem se nativní HiDPI liší od virtuálních displejů?", "a_4": "SharpScaler generuje přímo nativní Apple DisplayOverrides pro tvůj panel — jeden framebuffer a nulová režie zrcadlení pro Intel iGPU.", "studio_Moshi": "Plovoucí launcher ve stylu macOS 27 s auto Light & Dark režimem, 60 FPS scrollováním a bez tečky v Docku.", "studio_Glyph": "Nativní editor ikon pro macOS — funguje se zapnutým SIPem i v plném SSV režimu včetně hromadné výměny balíčků.", "studio_Aera": "Okamžité přetahování dvojklikem bez 500ms zpoždění pro macOS a OpenCore — přesně jako Windows Precision Touchpad.", "studio_LenSMC": "Moderní Lenovo SMC kext a nativní companion appka s detekcí 65+ modelů, DYTC profily a lokalizovaným HUD."}};
+    const htmlKeys = new Set(["dlHeading", "f_1", "f_2", "f_3", "f_4", "f_5", "f_6", "f_7", "f_8"]);
+    const cliText = "git clone https://github.com/ConradZn/SharpScaler && cd SharpScaler && ./scripts/build-app.sh";
+
+    let lang = (navigator.language || "en").toLowerCase().startsWith("cs") ? "cs" : "en";
+
+    function applyLang(l) {
+      lang = l;
+      document.documentElement.lang = l;
+      document.getElementById("langCode").textContent = l.toUpperCase();
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (!i18n[l][k]) return;
+        if (htmlKeys.has(k)) {
+          el.innerHTML = i18n[l][k];
+        } else {
+          el.textContent = i18n[l][k];
+        }
+      });
+    }
+
+    document.querySelectorAll(".preview-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preview-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const img = document.getElementById("shotImg");
+        if (img) img.src = shots[btn.getAttribute("data-shot")];
+      });
+    });
+
+    document.querySelectorAll(".faq-q").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = btn.closest(".faq-item");
+        const isOpen = item.classList.toggle("open");
+        btn.querySelector(".faq-sign").textContent = isOpen ? "−" : "+";
+      });
+    });
+
+    document.getElementById("copyCli").addEventListener("click", () => {
+      navigator.clipboard.writeText(cliText);
+      const btn = document.getElementById("copyCli");
+      btn.textContent = i18n[lang].copiedBtn;
+      setTimeout(() => { btn.textContent = i18n[lang].copyBtn; }, 1600);
+    });
+
+    document.getElementById("langBtn").addEventListener("click", () => applyLang(lang === "cs" ? "en" : "cs"));
+    applyLang(lang);
+  </script>
 </body>
 </html>

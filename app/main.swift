@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let fitting = hosting.fittingSize
 
         let panel = SharpMenuPanel(
-            contentRect: NSRect(x: 0, y: 0, width: max(356, fitting.width), height: max(360, fitting.height)),
+            contentRect: NSRect(x: 0, y: 0, width: max(342, fitting.width), height: max(360, fitting.height)),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             hosting.layoutSubtreeIfNeeded()
             let fit = hosting.fittingSize
             let targetH = max(320, min(620, fit.height))
-            panel.setContentSize(NSSize(width: 356, height: targetH))
+            panel.setContentSize(NSSize(width: 342, height: targetH))
         }
 
         let btnRect = btnWin.convertToScreen(button.frame)

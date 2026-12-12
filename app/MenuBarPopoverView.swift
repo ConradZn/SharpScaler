@@ -186,8 +186,37 @@ struct MenuBarPopoverView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
                 }
 
-                // Footer Actions (matching LenSMC: Open Studio + Refresh + Quit)
+                // Unified Footer Actions (matching Aera, LenSMC & Veil pixel-for-pixel)
                 HStack(spacing: 7) {
+                    Menu {
+                        ForEach(SharpLang.allCases) { lang in
+                            Button {
+                                bridge.language = lang
+                            } label: {
+                                HStack {
+                                    Text("\(lang.shortCode) · \(lang.displayName)")
+                                    if bridge.language == lang {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "globe")
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text(bridge.language.shortCode)
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundColor(PlomaPalette.textPrimary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(PlomaPalette.surface2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+
                     Button(action: onOpenStudio) {
                         HStack(spacing: 5) {
                             Image(systemName: "slider.horizontal.3")
@@ -211,8 +240,8 @@ struct MenuBarPopoverView: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundColor(PlomaPalette.textSecondary)
-                            .frame(width: 32, height: 30)
-                            .background(PlomaPalette.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .frame(width: 30, height: 30)
+                            .background(PlomaPalette.surface2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
@@ -222,9 +251,9 @@ struct MenuBarPopoverView: View {
                         Image(systemName: "power")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundColor(PlomaPalette.rose)
-                            .frame(width: 32, height: 30)
-                            .background(PlomaPalette.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
+                            .frame(width: 30, height: 30)
+                            .background(PlomaPalette.rose.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.rose.opacity(0.28), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .help(t.quitTooltip)
@@ -232,7 +261,7 @@ struct MenuBarPopoverView: View {
             }
             .padding(14)
         }
-        .frame(width: 356)
+        .frame(width: 342)
     }
 
     private func telemetryPill(icon: String, value: String, label: String, color: Color) -> some View {

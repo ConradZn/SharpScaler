@@ -25,6 +25,7 @@ swiftc \
 	-framework CoreGraphics \
 	-framework IOKit \
 	"${ROOT_DIR}/app/PlomaTheme.swift" \
+	"${ROOT_DIR}/app/L10n.swift" \
 	"${ROOT_DIR}/app/SharpScalerIcon.swift" \
 	"${ROOT_DIR}/app/DisplayEngine.swift" \
 	"${ROOT_DIR}/app/ScalerBridge.swift" \

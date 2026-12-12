@@ -4,6 +4,8 @@ import SwiftUI
 struct StudioView: View {
     @ObservedObject var bridge: ScalerBridge
 
+    private var t: SharpL10n { bridge.l10n }
+
     private let nativePresets: [(String, Int, Int)] = [
         ("Auto", 0, 0),
         ("1920×1080", 1920, 1080),
@@ -37,7 +39,7 @@ struct StudioView: View {
                             }
 
                             if let d = bridge.activeDisplay {
-                                Text("\(d.name) · Native \(d.nativeWidth)×\(d.nativeHeight) · ID \(d.vendorProductTag)")
+                                Text("\(d.name) · \(t.nativeLabel) \(d.nativeWidth)×\(d.nativeHeight) · ID \(d.vendorProductTag)")
                                     .font(.system(size: 11.5, weight: .medium))
                                     .foregroundColor(PlomaPalette.textSecondary)
                             }
@@ -46,13 +48,44 @@ struct StudioView: View {
                         Spacer()
 
                         VStack(alignment: .trailing, spacing: 5) {
-                            if let d = bridge.activeDisplay {
-                                PlomaStatusBadge(
-                                    icon: d.isHiDPIActive ? "sparkles" : nil,
-                                    text: d.isHiDPIActive ? "Native 2× HiDPI" : "1× Direct",
-                                    color: d.isHiDPIActive ? PlomaPalette.emerald : PlomaPalette.amber,
-                                    pulsingDot: !d.isHiDPIActive
-                                )
+                            HStack(spacing: 6) {
+                                Menu {
+                                    ForEach(SharpLang.allCases) { lang in
+                                        Button {
+                                            bridge.language = lang
+                                        } label: {
+                                            HStack {
+                                                Text(lang.displayName)
+                                                if bridge.language == lang {
+                                                    Image(systemName: "checkmark")
+                                                }
+                                            }
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "globe")
+                                            .font(.system(size: 10, weight: .semibold))
+                                        Text(bridge.language.shortCode)
+                                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                    }
+                                    .foregroundColor(PlomaPalette.platinum)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(PlomaPalette.surface, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(PlomaPalette.border, lineWidth: 1))
+                                }
+                                .menuStyle(.borderlessButton)
+                                .fixedSize()
+
+                                if let d = bridge.activeDisplay {
+                                    PlomaStatusBadge(
+                                        icon: d.isHiDPIActive ? "sparkles" : nil,
+                                        text: d.isHiDPIActive ? t.native2xHiDPI : t.direct1x,
+                                        color: d.isHiDPIActive ? PlomaPalette.emerald : PlomaPalette.amber,
+                                        pulsingDot: !d.isHiDPIActive
+                                    )
+                                }
                             }
                             HStack(spacing: 5) {
                                 if let pct = bridge.igpuPercent {
@@ -64,7 +97,7 @@ struct StudioView: View {
                                 }
                                 PlomaStatusBadge(
                                     icon: "cpu",
-                                    text: bridge.kext.connected ? "Kext \(bridge.kext.version)" : "App-Only",
+                                    text: bridge.kext.connected ? "Kext \(bridge.kext.version)" : t.appOnly,
                                     color: bridge.kext.connected ? PlomaPalette.emerald : PlomaPalette.textMuted
                                 )
                             }
@@ -77,7 +110,7 @@ struct StudioView: View {
                         PlomaBentoCard(accentGlow: d.isHiDPIActive ? PlomaPalette.emerald : PlomaPalette.prismCyan, padding: 15) {
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack {
-                                    Label("Display Scaling & Native HiDPI", systemImage: "display")
+                                    Label(t.displayScalingTitle, systemImage: "display")
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundColor(PlomaPalette.textPrimary)
 
@@ -98,11 +131,11 @@ struct StudioView: View {
                                 // Step 1: Native Panel Render Target
                                 VStack(alignment: .leading, spacing: 6) {
                                     HStack {
-                                        Text("NATIVE PANEL RESOLUTION (RENDER TARGET)")
+                                        Text(t.nativePanelHeader)
                                             .font(.system(size: 10, weight: .bold, design: .monospaced))
                                             .foregroundColor(PlomaPalette.textMuted)
                                         Spacer()
-                                        Text("Active Panel: \(bridge.effectiveNativeWidth)×\(bridge.effectiveNativeHeight)")
+                                        Text("\(t.activePanelPrefix): \(bridge.effectiveNativeWidth)×\(bridge.effectiveNativeHeight)")
                                             .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                                             .foregroundColor(PlomaPalette.sky)
                                     }
@@ -124,11 +157,11 @@ struct StudioView: View {
                                 // Step 2: Target Larger UI Resolution
                                 VStack(alignment: .leading, spacing: 6) {
                                     HStack {
-                                        Text("TARGET UI RESOLUTION (LARGER UI + CRISP 2× RETINA)")
+                                        Text(t.targetUiHeader)
                                             .font(.system(size: 10, weight: .bold, design: .monospaced))
                                             .foregroundColor(PlomaPalette.textMuted)
                                         Spacer()
-                                        Text("Single-pass iGPU · Zero mirroring")
+                                        Text(t.singlePassTag)
                                             .font(.system(size: 10, weight: .medium))
                                             .foregroundColor(PlomaPalette.emerald)
                                     }
@@ -154,12 +187,12 @@ struct StudioView: View {
                                 HStack(spacing: 10) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(d.hasAnyHiDPI
-                                             ? "Native 2× HiDPI Modes Active"
-                                             : (d.overrideInstalled ? "Native HiDPI Profile Installed — Reboot Once" : "Unlock Native 2× HiDPI Modes (No Virtual Display)"))
+                                             ? t.hidpiActiveTitle
+                                             : (d.overrideInstalled ? t.hidpiRebootTitle : t.hidpiUnlockTitle))
                                             .font(.system(size: 11.5, weight: .semibold))
                                             .foregroundColor(d.hasAnyHiDPI ? PlomaPalette.emerald : PlomaPalette.textPrimary)
 
-                                        Text("Writes Apple-native scale-resolutions for \(d.vendorProductTag) — zero mirroring overhead, optimal for Intel iGPU.")
+                                        Text(t.hidpiOverrideDesc(d.vendorProductTag))
                                             .font(.system(size: 10.5))
                                             .foregroundColor(PlomaPalette.textSecondary)
                                     }
@@ -170,7 +203,7 @@ struct StudioView: View {
                                         Button {
                                             bridge.restoreOriginalDisplay()
                                         } label: {
-                                            Text("Restore")
+                                            Text(t.restoreBtn)
                                                 .font(.system(size: 11, weight: .semibold))
                                                 .foregroundColor(PlomaPalette.textSecondary)
                                                 .padding(.horizontal, 11)
@@ -188,7 +221,7 @@ struct StudioView: View {
                                         HStack(spacing: 5) {
                                             Image(systemName: d.overrideInstalled ? "arrow.triangle.2.circlepath" : "sparkles")
                                                 .font(.system(size: 11, weight: .semibold))
-                                            Text(d.overrideInstalled ? "Update HiDPI" : "Install HiDPI")
+                                            Text(d.overrideInstalled ? t.updateHiDPIBtn : t.installHiDPIBtn)
                                                 .font(.system(size: 11.5, weight: .semibold))
                                         }
                                         .foregroundColor(PlomaPalette.obsidian)
@@ -213,17 +246,17 @@ struct StudioView: View {
                     PlomaBentoCard(accentGlow: bridge.kext.connected ? PlomaPalette.sky : nil, padding: 15) {
                         VStack(alignment: .leading, spacing: 11) {
                             HStack {
-                                Label("Hardware Intel Pipe Scaler (PS_CTRL)", systemImage: "cpu")
+                                Label(t.pipeScalerTitle, systemImage: "cpu")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundColor(PlomaPalette.textPrimary)
                                 Spacer()
-                                Text(bridge.kext.connected ? "Live MMIO via Lilu Kext" : "Optional — Install SharpScaler.kext")
+                                Text(bridge.kext.connected ? t.kextConnectedSub : t.kextOptionalSub)
                                     .font(.system(size: 10.5, weight: .medium))
                                     .foregroundColor(bridge.kext.connected ? PlomaPalette.emerald : PlomaPalette.textMuted)
                             }
 
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("SCALER FILTER KERNEL (1× MODES)")
+                                Text(t.filterKernelHeader)
                                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                                     .foregroundColor(PlomaPalette.textMuted)
 
@@ -245,13 +278,13 @@ struct StudioView: View {
 
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("OUTPUT GEOMETRY (PS_WIN_SZ)")
+                                    Text(t.geometryHeader)
                                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                                         .foregroundColor(PlomaPalette.textMuted)
 
                                     PlomaSegmentedBar(
                                         items: [
-                                            .init(id: 0, title: "Fullscreen"),
+                                            .init(id: 0, title: t.fullscreenLabel),
                                             .init(id: 1, title: "1:1 Center", disabled: !bridge.kext.supportsGeometry),
                                             .init(id: 2, title: "Integer k×", disabled: !bridge.kext.supportsGeometry)
                                         ],
@@ -264,16 +297,16 @@ struct StudioView: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("TEXT SMOOTHING")
+                                    Text(t.textSmoothingHeader)
                                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                                         .foregroundColor(PlomaPalette.textMuted)
 
                                     PlomaSegmentedBar(
                                         items: [
-                                            .init(id: 0, title: "Off"),
-                                            .init(id: 1, title: "Light"),
-                                            .init(id: 2, title: "Med"),
-                                            .init(id: 3, title: "Strong")
+                                            .init(id: 0, title: t.smoothOff),
+                                            .init(id: 1, title: t.smoothLight),
+                                            .init(id: 2, title: t.smoothMed),
+                                            .init(id: 3, title: t.smoothStrong)
                                         ],
                                         selected: bridge.fontSmoothing,
                                         tint: PlomaPalette.silver
@@ -290,10 +323,10 @@ struct StudioView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Smart Retina Sharpness Boost")
+                                    Text(t.smartBoostTitle)
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(PlomaPalette.textPrimary)
-                                    Text("Auto-applies Intel HQ 7×5 + Edge Enhance (0x91000000) & AppleFontSmoothing=0 on 2× HiDPI.")
+                                    Text(t.smartBoostDesc)
                                         .font(.system(size: 10.5))
                                         .foregroundColor(PlomaPalette.textSecondary)
                                 }
@@ -305,10 +338,10 @@ struct StudioView: View {
 
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Start Silently in Menu Bar at Login")
+                                    Text(t.launchAtLoginTitle)
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(PlomaPalette.textPrimary)
-                                    Text("Applies saved Intel Pipe Scaler profile automatically without Dock icon.")
+                                    Text(t.launchAtLoginDesc)
                                         .font(.system(size: 10.5))
                                         .foregroundColor(PlomaPalette.textSecondary)
                                 }
@@ -401,7 +434,7 @@ struct StudioView: View {
                         .fill(opt.isNative ? PlomaPalette.sky : (opt.hidpiBackingMpx <= 4.3 ? PlomaPalette.emerald : PlomaPalette.amber))
                         .frame(width: 5.5, height: 5.5)
                     Text(opt.isNative
-                         ? "Zero scaling cost"
+                         ? t.zeroScalingCost
                          : String(format: "%.1f Mpx · %@", opt.hidpiBackingMpx, opt.efficiencyTag))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundColor(isActive ? PlomaPalette.obsidian.opacity(0.72) : PlomaPalette.textMuted)

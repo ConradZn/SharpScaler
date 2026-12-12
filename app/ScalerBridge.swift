@@ -39,6 +39,7 @@ enum SavedProfile {
     static let kHq     = "savedHq"
     static let kGeom   = "savedGeom"
     static let kBoost  = "savedSmartBoost"
+    static let kLang   = "savedLanguage"
 
     static var filter: Int {
         get { defaults.object(forKey: kFilter) as? Int ?? 2 }
@@ -55,6 +56,15 @@ enum SavedProfile {
     static var smartRetinaBoost: Bool {
         get { defaults.object(forKey: kBoost) as? Bool ?? true }
         set { defaults.set(newValue, forKey: kBoost) }
+    }
+    static var language: SharpLang {
+        get {
+            if let raw = defaults.string(forKey: kLang), let lang = SharpLang(rawValue: raw) {
+                return lang
+            }
+            return SharpLang.defaultForSystem
+        }
+        set { defaults.set(newValue.rawValue, forKey: kLang) }
     }
 }
 
@@ -281,9 +291,16 @@ final class ScalerBridge: ObservableObject {
     @Published var smartRetinaBoost: Bool = true
     @Published var igpuPercent: Int? = nil
     @Published var igpuVramMB: Int? = nil
-    @Published var feedbackText: String = "Select a HW Pipe 2× mode for 0% GPU downscale + hardware HQ Edge Enhance."
+    @Published var feedbackText: String = ""
     @Published var feedbackIsError: Bool = false
     @Published var isBusy: Bool = false
+    @Published var language: SharpLang = SavedProfile.language {
+        didSet {
+            SavedProfile.language = language
+        }
+    }
+
+    var l10n: SharpL10n { SharpL10n(lang: language) }
 
     /// User-configurable Native Panel Output override (0 = auto-detected panel resolution)
     @Published var customNativeWidth: Int = 0
@@ -314,6 +331,7 @@ final class ScalerBridge: ObservableObject {
         launchAtLogin = LaunchAgentManager.isEnabled
         smartRetinaBoost = SavedProfile.smartRetinaBoost
         fontSmoothing = FontSmoothingHelper.readLevel()
+        feedbackText = SharpL10n(lang: SavedProfile.language).defaultHint
         refresh()
     }
 

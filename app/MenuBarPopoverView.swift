@@ -6,6 +6,8 @@ struct MenuBarPopoverView: View {
     let onOpenStudio: () -> Void
     let onQuit: () -> Void
 
+    private var t: SharpL10n { bridge.l10n }
+
     var body: some View {
         ZStack {
             PrismV3Background(cornerRadius: 20, showBorder: true)
@@ -35,7 +37,7 @@ struct MenuBarPopoverView: View {
                                 .foregroundColor(PlomaPalette.textSecondary)
                                 .lineLimit(1)
                         } else {
-                            Text("No Display Detected")
+                            Text(t.noDisplayDetected)
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundColor(PlomaPalette.textSecondary)
                         }
@@ -46,7 +48,7 @@ struct MenuBarPopoverView: View {
                     if let d = bridge.activeDisplay {
                         PlomaStatusBadge(
                             icon: nil,
-                            text: d.isHiDPIActive ? "2× HiDPI" : "1× Direct",
+                            text: d.isHiDPIActive ? "2× HiDPI" : t.direct1x,
                             color: d.isHiDPIActive ? PlomaPalette.emerald : PlomaPalette.amber,
                             pulsingDot: true
                         )
@@ -59,7 +61,7 @@ struct MenuBarPopoverView: View {
                         telemetryPill(
                             icon: "macwindow",
                             value: "\(d.activeWidth)×\(d.activeHeight)",
-                            label: "UI Size",
+                            label: t.uiSizeLabel,
                             color: PlomaPalette.platinum
                         )
                         telemetryPill(
@@ -84,16 +86,16 @@ struct MenuBarPopoverView: View {
                             Image(systemName: "viewfinder")
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundColor(PlomaPalette.platinum)
-                            Text("Target UI Resolution")
+                            Text(t.targetUiResPopover)
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundColor(PlomaPalette.textPrimary)
                             Spacer()
                             if !d.hasAnyHiDPI {
-                                Text(d.overrideInstalled ? "Reboot to enable 2×" : "HiDPI not installed")
+                                Text(d.overrideInstalled ? t.rebootToEnable2x : t.hidpiNotInstalled)
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(PlomaPalette.amber)
                             } else {
-                                Text("Native 2× Ready")
+                                Text(t.native2xReady)
                                     .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(PlomaPalette.emerald)
                             }
@@ -118,7 +120,7 @@ struct MenuBarPopoverView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: "wand.and.stars")
                                         .font(.system(size: 11, weight: .semibold))
-                                    Text(bridge.isBusy ? "Installing Profile…" : "Install Native HiDPI Profile")
+                                    Text(bridge.isBusy ? t.installingProfile : t.installNativeHiDPIProfile)
                                         .font(.system(size: 11.5, weight: .semibold))
                                 }
                                 .foregroundColor(PlomaPalette.obsidian)
@@ -169,7 +171,7 @@ struct MenuBarPopoverView: View {
 
                         PlomaSegmentedBar(
                             items: [
-                                .init(id: 0, title: "Fullscreen", icon: "arrow.up.left.and.arrow.down.right"),
+                                .init(id: 0, title: t.fullscreenLabel, icon: "arrow.up.left.and.arrow.down.right"),
                                 .init(id: 1, title: "1:1", icon: "dot.square", disabled: !bridge.kext.supportsGeometry),
                                 .init(id: 2, title: "Int k×", icon: "grid", disabled: !bridge.kext.supportsGeometry)
                             ],
@@ -190,7 +192,7 @@ struct MenuBarPopoverView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "slider.horizontal.3")
                                 .font(.system(size: 11, weight: .semibold))
-                            Text("Open Studio")
+                            Text(t.openStudio)
                                 .font(.system(size: 11.5, weight: .semibold))
                         }
                         .foregroundColor(PlomaPalette.obsidian)
@@ -214,7 +216,7 @@ struct MenuBarPopoverView: View {
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .help("Refresh Display & Kext State")
+                    .help(t.refreshTooltip)
 
                     Button(action: onQuit) {
                         Image(systemName: "power")
@@ -225,7 +227,7 @@ struct MenuBarPopoverView: View {
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .help("Quit SharpScaler")
+                    .help(t.quitTooltip)
                 }
             }
             .padding(14)

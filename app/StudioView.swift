@@ -143,12 +143,12 @@ struct StudioView: View {
                                     PlomaSegmentedBar(
                                         items: nativePresets.map { preset in
                                             let tag = preset.1 == 0 ? "Auto (\(d.nativeWidth)×\(d.nativeHeight))" : preset.0
-                                            return .init(id: preset.1, title: tag)
+                                            return .init(id: "\(preset.1)x\(preset.2)", title: tag)
                                         },
-                                        selected: bridge.customNativeWidth,
+                                        selected: "\(bridge.customNativeWidth)x\(bridge.customNativeHeight)",
                                         tint: PlomaPalette.silver
-                                    ) { width in
-                                        if let match = nativePresets.first(where: { $0.1 == width }) {
+                                    ) { key in
+                                        if let match = nativePresets.first(where: { "\($0.1)x\($0.2)" == key }) {
                                             bridge.setNativeOutput(match.1, match.2)
                                         }
                                     }

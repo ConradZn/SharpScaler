@@ -36,17 +36,42 @@ swiftc \
 
 ICON_PLIST_ENTRY=""
 if [ -f "${ICON_SRC}" ] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
-	ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
+	TMP_ICON_WORK="$(mktemp -d)"
+	PADDED_ICON="${TMP_ICON_WORK}/icon-padded-1024.png"
+	# Apply standard macOS HIG Dock padding (824x824 centered inside 1024x1024 + soft shadow)
+	swift - "${ICON_SRC}" "${PADDED_ICON}" <<'SWIFT'
+import AppKit
+let srcPath = CommandLine.arguments[1]
+let dstPath = CommandLine.arguments[2]
+guard let img = NSImage(contentsOfFile: srcPath),
+      let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+      ) else { exit(1) }
+NSGraphicsContext.saveGraphicsState()
+let ctx = NSGraphicsContext(bitmapImageRep: rep)!
+NSGraphicsContext.current = ctx
+ctx.imageInterpolation = .high
+let cg = ctx.cgContext
+cg.setShadow(offset: CGSize(width: 0, height: -14), blur: 24, color: NSColor.black.withAlphaComponent(0.28).cgColor)
+img.draw(in: NSRect(x: 100, y: 100, width: 824, height: 824), from: .zero, operation: .sourceOver, fraction: 1.0)
+NSGraphicsContext.restoreGraphicsState()
+if let data = rep.representation(using: .png, properties: [:]) {
+    try? data.write(to: URL(fileURLWithPath: dstPath))
+}
+SWIFT
+	ICONSET_DIR="${TMP_ICON_WORK}/AppIcon.iconset"
 	mkdir -p "${ICONSET_DIR}"
 	for sz in 16 32 128 256 512; do
-		sips -z "${sz}" "${sz}" "${ICON_SRC}" --out "${ICONSET_DIR}/icon_${sz}x${sz}.png" >/dev/null
+		sips -z "${sz}" "${sz}" "${PADDED_ICON}" --out "${ICONSET_DIR}/icon_${sz}x${sz}.png" >/dev/null
 		dbl=$((sz * 2))
-		sips -z "${dbl}" "${dbl}" "${ICON_SRC}" --out "${ICONSET_DIR}/icon_${sz}x${sz}@2x.png" >/dev/null
+		sips -z "${dbl}" "${dbl}" "${PADDED_ICON}" --out "${ICONSET_DIR}/icon_${sz}x${sz}@2x.png" >/dev/null
 	done
 	iconutil -c icns "${ICONSET_DIR}" -o "${RES_DIR}/AppIcon.icns"
-	rm -rf "$(dirname "${ICONSET_DIR}")"
+	rm -rf "${TMP_ICON_WORK}"
 	ICON_PLIST_ENTRY=$'\t<key>CFBundleIconFile</key>\n\t<string>AppIcon</string>'
-	printf '[build-app] Packaged AppIcon.icns from %s\n' "${ICON_SRC}"
+	printf '[build-app] Packaged HIG-padded AppIcon.icns from %s\n' "${ICON_SRC}"
 fi
 
 cat > "${PLIST_PATH}" <<EOF

@@ -74,8 +74,10 @@ struct StudioView: View {
                                     .padding(.vertical, 4)
                                     .background(PlomaPalette.surface, in: Capsule())
                                     .overlay(Capsule().strokeBorder(PlomaPalette.border, lineWidth: 1))
+                                    .contentShape(Capsule())
                                 }
                                 .menuStyle(.borderlessButton)
+                                .contentShape(Capsule())
                                 .fixedSize()
 
                                 if let d = bridge.activeDisplay {
@@ -210,8 +212,10 @@ struct StudioView: View {
                                                 .padding(.vertical, 7)
                                                 .background(PlomaPalette.obsidian, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                                                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
+                                                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                         }
                                         .buttonStyle(.plain)
+                                        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                         .disabled(bridge.isBusy)
                                     }
 
@@ -231,8 +235,10 @@ struct StudioView: View {
                                             RoundedRectangle(cornerRadius: 9, style: .continuous)
                                                 .fill(LinearGradient(colors: [Color.white, PlomaPalette.silver], startPoint: .topLeading, endPoint: .bottomTrailing))
                                         )
+                                        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
+                                    .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                     .disabled(bridge.isBusy)
                                 }
                                 .padding(10)
@@ -455,8 +461,10 @@ struct StudioView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(isActive ? Color.white.opacity(0.28) : PlomaPalette.border, lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func telemetryRow(_ label: String, _ value: String) -> some View {

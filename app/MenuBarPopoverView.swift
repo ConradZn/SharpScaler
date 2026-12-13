@@ -130,8 +130,10 @@ struct MenuBarPopoverView: View {
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                                         .fill(LinearGradient(colors: [Color.white, PlomaPalette.silver], startPoint: .topLeading, endPoint: .bottomTrailing))
                                 )
+                                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             .buttonStyle(.plain)
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .disabled(bridge.isBusy)
                         }
                     }
@@ -213,8 +215,10 @@ struct MenuBarPopoverView: View {
                         .padding(.vertical, 7)
                         .background(PlomaPalette.surface2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .menuStyle(.borderlessButton)
+                    .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .fixedSize()
 
                     Button(action: onOpenStudio) {
@@ -231,8 +235,10 @@ struct MenuBarPopoverView: View {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .fill(LinearGradient(colors: [Color.white, PlomaPalette.silver], startPoint: .topLeading, endPoint: .bottomTrailing))
                         )
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                     Button {
                         bridge.refresh()
@@ -243,8 +249,10 @@ struct MenuBarPopoverView: View {
                             .frame(width: 30, height: 30)
                             .background(PlomaPalette.surface2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.border, lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .help(t.refreshTooltip)
 
                     Button(action: onQuit) {
@@ -254,8 +262,10 @@ struct MenuBarPopoverView: View {
                             .frame(width: 30, height: 30)
                             .background(PlomaPalette.rose.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(PlomaPalette.rose.opacity(0.28), lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .help(t.quitTooltip)
                 }
             }
@@ -329,7 +339,9 @@ struct MenuBarPopoverView: View {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .strokeBorder(isActive ? Color.white.opacity(0.25) : PlomaPalette.border, lineWidth: 1)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 }

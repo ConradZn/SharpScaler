@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon-1024.png?v=7" width="112" height="112" alt="SharpScaler Icon" />
+  <img src="assets/icon-1024.png?v=10" width="112" height="112" alt="SharpScaler Icon" />
 </p>
 
 <h1 align="center">SharpScaler</h1>

@@ -278,13 +278,20 @@ struct PlomaStatusBadge: View {
 struct SharpScalerIconView: View {
     var size: CGFloat = 36
 
+    private static let cachedBundleIcon: NSImage? = {
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns") {
+            return NSImage(contentsOf: url)
+        }
+        return NSApp.applicationIconImage
+    }()
+
     var body: some View {
         Group {
-            if let img = NSApp.applicationIconImage {
+            if let img = Self.cachedBundleIcon {
                 Image(nsImage: img)
                     .resizable()
                     .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size / 0.805, height: size / 0.805)
             } else {
                 RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                     .fill(PlomaPalette.surface2)

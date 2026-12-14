@@ -5,7 +5,7 @@
 <h1 align="center">SharpScaler</h1>
 
 <p align="center">
-  <strong>PrismUI V3 Native HiDPI &amp; Intel Pipe Scaler Studio for macOS.</strong><br/>
+  <strong>Native HiDPI &amp; Intel Pipe Scaler Studio for macOS.</strong><br/>
   Zero-mirroring Native 2× HiDPI for any display · Intel SKL / KBL / CFL / ICL hardware scaler · LenSMC-style Menu Bar Glass Popover &amp; Studio · macOS 13–26 Tahoe.
 </p>
 
@@ -35,7 +35,7 @@ By default macOS locks `PS_CTRL_1_A` to `0x80000000` (`PS_FILTER_MEDIUM`). **Sha
 - **Live Intel iGPU Telemetry &amp; Zero-Idle Polling (`v2.2.0`)** — Live `IntelAccelerator` GPU utilization (`iGPU %`) and VRAM usage (`MB`) in the Menu Bar popover and Studio header, with event-driven `0.0%` idle background CPU usage.
 - **Hardware-Downscaled HiDPI Pipeline Detection &amp; Smart Retina Boost** — Reads SkyLight's `kDisplayModeAcceleratorBackedFlag` live to distinguish **0% GPU-pass Hardware Pipe Scaler HiDPI (`HW PIPE 2×`)** (e.g. `1280×720`, `1344×756`, `1440×810` on 1080p) from extra-pass `GPU 2×` modes (`1536×864`, `1600×900`), and automatically engages Intel **`HQ 7×5 + Edge Enhance` (`0x91000000`)** + **`AppleFontSmoothing=0`** to eliminate soft non-integer Retina downscale blur.
 - **Native HiDPI Scaling Engine (`SharpScaler.app`)** — Universal display auto-detection (`VendorID`/`ProductID`, native panel resolution, 16:9 / 16:10 / ultrawide presets) with 1-click Apple-native `DisplayOverrides` (`scale-resolutions` `0x00000009 / 0x00a00000` + `IOGFlags=4`) installation and instant SkyLight `2.0×` HiDPI mode switching — **single framebuffer, zero virtual-display mirroring overhead, optimal for Intel iGPUs**.
-- **PrismUI V3 Studio &amp; Menu Bar Popover** — Built in native SwiftUI matching the `LenSMC` PrismUI V3 visual system (obsidian glass floating popover, bento cards, brushed-silver segmented bars, automatic Dock-icon hiding on close).
+- **Studio &amp; Menu Bar Popover** — Built in native SwiftUI matching the `LenSMC` visual system (obsidian glass floating popover, bento cards, brushed-silver segmented bars, automatic Dock-icon hiding on close).
 - **Live Filter Switching (`PS_CTRL`)** — Switch between `Medium 7×5` (`0x80000000`), `Edge Enhance` (`0x81000000`), `HQ 7×5 + Edge Enhance` (`0x91000000`), `Bilinear` (`0x81800000`), and hardware **Nearest-Neighbor** (`PS_COEF_SET0/1` on Intel Gen11 Ice Lake).
 - **Pixel-Perfect Geometry (`PS_WIN_POS` / `PS_WIN_SZ`)** — Toggle between `Fullscreen`, **`1:1 Centered` (zero interpolation blur)**, and **`Integer Scale (k×)`** live on the next VBlank (~16 ms).
 - **WhateverGreen-safe** — Resolves `ReadRegister32` / `WriteRegister32` directly via `KernelPatcher::solveSymbol` (never multi-routes them), eliminating Lilu short-jump conflicts with `WhateverGreen.kext`.
@@ -113,7 +113,7 @@ git clone https://github.com/ConradZn/SharpScaler.git
 cd SharpScaler
 
 ./scripts/build.sh all      # Fetches MacKernelSDK + Debug Lilu.kext and builds Debug & Release kexts
-./scripts/build-app.sh      # Builds SharpScaler.app with PrismUI v3 AppIcon.icns
+./scripts/build-app.sh      # Builds SharpScaler.app with AppIcon.icns
 ```
 
 ---

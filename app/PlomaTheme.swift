@@ -3,20 +3,20 @@ import AppKit
 
 /// PrismUI V3 midnight obsidian + subtle spectral background wash & brushed-silver controls (matching LenSMC).
 enum PlomaPalette {
-    static let obsidian = Color(red: 0.0314, green: 0.0353, blue: 0.0471)     // #08090C
-    static let surface = Color(red: 0.0588, green: 0.0667, blue: 0.0863)      // #0F1116
-    static let surface2 = Color(red: 0.0784, green: 0.0902, blue: 0.1176)     // #14171E
-    static let border = Color(red: 0.880, green: 0.920, blue: 1.0).opacity(0.09)
-    static let borderBright = Color(red: 0.880, green: 0.920, blue: 1.0).opacity(0.17)
+    static let obsidian = Color(red: 0.0353, green: 0.0353, blue: 0.0353)     // #090909
+    static let surface = Color(red: 0.0784, green: 0.0784, blue: 0.0863)      // #141416
+    static let surface2 = Color(red: 0.1020, green: 0.1020, blue: 0.1176)     // #1A1A1E
+    static let border = Color.white.opacity(0.09)
+    static let borderBright = Color.white.opacity(0.17)
 
-    static let textPrimary = Color(red: 0.961, green: 0.969, blue: 0.988)     // #F5F7FC
-    static let textSecondary = Color(red: 0.612, green: 0.651, blue: 0.729)   // #9CA6BA
-    static let textMuted = Color(red: 0.424, green: 0.463, blue: 0.545)       // #6C768B
+    static let textPrimary = Color(red: 0.949, green: 0.949, blue: 0.941)     // #F2F2F0
+    static let textSecondary = Color(red: 0.635, green: 0.635, blue: 0.660)   // #A2A2A8
+    static let textMuted = Color(red: 0.440, green: 0.440, blue: 0.470)       // #707078
 
-    // PrismUI V3 atmospheric background-only washes (cool ice-blue + warm amber)
-    static let prismCyan = Color(red: 0.294, green: 0.659, blue: 1.000)       // #4BA8FF
-    static let prismMist = Color(red: 0.860, green: 0.915, blue: 0.985)       // #DBE9FB
-    static let prismPeach = Color(red: 0.941, green: 0.573, blue: 0.243)      // #F0923E
+    // Subtle Pearl Opal background-only tints (#D9E6FF -> #E5DCFF -> #F5E6DC)
+    static let prismCyan = Color(red: 0.851, green: 0.902, blue: 1.000)       // #D9E6FF
+    static let prismMist = Color(red: 0.898, green: 0.863, blue: 1.000)       // #E5DCFF
+    static let prismPeach = Color(red: 0.961, green: 0.902, blue: 0.863)      // #F5E6DC
 
     // Brushed Silver Chrome tokens
     static let silver = Color(red: 0.831, green: 0.839, blue: 0.867)          // #D4D6DD
@@ -38,7 +38,7 @@ struct PrismV3Background: View {
             shape.fill(PlomaPalette.obsidian.opacity(cornerRadius > 0 ? 0.97 : 1.0))
 
             RadialGradient(
-                colors: [PlomaPalette.prismCyan.opacity(0.095), Color.clear],
+                colors: [PlomaPalette.prismCyan.opacity(0.068), Color.clear],
                 center: .bottomLeading,
                 startRadius: 8,
                 endRadius: cornerRadius > 0 ? 240 : 520
@@ -46,7 +46,7 @@ struct PrismV3Background: View {
             .clipShape(shape)
 
             RadialGradient(
-                colors: [PlomaPalette.prismMist.opacity(0.045), Color.clear],
+                colors: [PlomaPalette.prismMist.opacity(0.052), Color.clear],
                 center: .bottom,
                 startRadius: 6,
                 endRadius: cornerRadius > 0 ? 190 : 380
@@ -54,7 +54,7 @@ struct PrismV3Background: View {
             .clipShape(shape)
 
             RadialGradient(
-                colors: [PlomaPalette.prismPeach.opacity(0.095), Color.clear],
+                colors: [PlomaPalette.prismPeach.opacity(0.058), Color.clear],
                 center: .bottomTrailing,
                 startRadius: 8,
                 endRadius: cornerRadius > 0 ? 240 : 520

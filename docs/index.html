@@ -93,8 +93,8 @@
       color: var(--ink);
     }
     .brand-icon {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
       display: block;
     }
@@ -696,6 +696,67 @@
       color: var(--ink-muted);
     }
 
+
+    /* SharpScaler Matrix Card (Nimvo × PrismUI dark hairline table) */
+    .matrix-card {
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      contain: layout style paint;
+    }
+    .matrix-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .matrix-header img {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 9px !important;
+      display: block;
+      flex-shrink: 0;
+    }
+    .matrix-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+    .matrix-table-wrap { overflow-x: auto; }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+    .matrix-table th {
+      padding: 13px 22px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .matrix-table td {
+      padding: 15px 22px;
+      color: var(--ink-secondary);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .matrix-table tr:last-child td { border-bottom: none; }
+    .matrix-table td strong { color: var(--ink); font-weight: 600; }
+    .m-ok { color: #34D399 !important; font-weight: 600; font-family: var(--font-mono); }
+    .m-dim { color: var(--ink-muted) !important; font-family: var(--font-mono); }
+
     @media (max-width: 760px) {
       .site-header { padding: 0 18px; }
       .nav-pill { display: none; }
@@ -778,7 +839,7 @@
     <div class="matrix-card">
       <div class="matrix-header">
         <div style="display:flex;align-items:center;gap:14px;">
-          <img src="./apple-touch-icon.png?v=7?v=3d6" width="50" height="50" alt="SharpScaler" style="border-radius:12px;" />
+          <img src="./apple-touch-icon.png?v=8" width="36" height="36" alt="SharpScaler" style="border-radius:12px;" />
           <div>
             <div style="font-weight:700;font-size:17px;color:#F5F7FC;">Intel Pipe Scaler Support</div>
             <div style="font-size:13px;color:#9CA6BA;" data-i18n="matrixSub">PS_CTRL_1_A · PS_WIN_POS · PS_WIN_SZ</div>
@@ -812,40 +873,40 @@
     <h2 class="section-heading" data-i18n="featHeading">What's inside</h2>
     <div class="features-grid">
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="6" y="9" width="32" height="22" rx="4" stroke="#111" stroke-width="2.1"/><path d="M16 36h12M22 31v5" stroke="#111" stroke-width="2.1" stroke-linecap="round"/><path d="M13 16h8v8h-8z" stroke="var(--accent)" stroke-width="2"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="6" y="9" width="32" height="22" rx="4" stroke="#F2F2F0" stroke-width="2.1"/><path d="M16 36h12M22 31v5" stroke="#F2F2F0" stroke-width="2.1" stroke-linecap="round"/><path d="M13 16h8v8h-8z" stroke="var(--accent)" stroke-width="2"/></svg>
         <div class="feat-title" data-i18n="f_1">Live PS_CTRL<br/>filters</div>
         <span class="accent-pill" data-i18n="ftag_1">No reboot</span>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="6" stroke="#111" stroke-width="2.1"/><path d="M15 29 29 15M22 15h7v7M22 29h-7v-7" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="6" stroke="#F2F2F0" stroke-width="2.1"/><path d="M15 29 29 15M22 15h7v7M22 29h-7v-7" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="feat-title" data-i18n="f_2">Native 2× HiDPI</div>
         <span class="accent-pill" data-i18n="ftag_2">No mirror</span>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="9" stroke="#111" stroke-width="2.1"/><path d="M22 14v16M14 22h16" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="8" y="8" width="28" height="28" rx="9" stroke="#F2F2F0" stroke-width="2.1"/><path d="M22 14v16M14 22h16" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg>
         <div class="feat-title" data-i18n="f_3">1:1 &amp; integer<br/>scaling</div>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="13" y="13" width="18" height="18" rx="4" stroke="#111" stroke-width="2.1"/><rect x="18" y="18" width="8" height="8" rx="2" stroke="var(--accent)" stroke-width="2"/><path d="M18 8v5m8-5v5m-8 18v5m8-5v5M8 18h5m-5 8h5m18-8h5m-5 8h5" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="13" y="13" width="18" height="18" rx="4" stroke="#F2F2F0" stroke-width="2.1"/><rect x="18" y="18" width="8" height="8" rx="2" stroke="var(--accent)" stroke-width="2"/><path d="M18 8v5m8-5v5m-8 18v5m8-5v5M8 18h5m-5 8h5m18-8h5m-5 8h5" stroke="#F2F2F0" stroke-width="2" stroke-linecap="round"/></svg>
         <div class="feat-title" data-i18n="f_4">Live iGPU &amp;<br/>VRAM stats</div>
         <span class="accent-pill" data-i18n="ftag_4">0% idle</span>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M24 7 11 24h10l-1 13 13-17H23l1-13Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="12" r="3" fill="var(--accent)"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M24 7 11 24h10l-1 13 13-17H23l1-13Z" stroke="#F2F2F0" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="12" r="3" fill="var(--accent)"/></svg>
         <div class="feat-title" data-i18n="f_5">Gen11 Nearest-<br/>Neighbor</div>
         <span class="accent-pill" data-i18n="ftag_5">Ice Lake</span>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M22 7 34 12v9c0 8-5.2 13.8-12 16-6.8-2.2-12-8-12-16v-9L22 7Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><path d="m17 22 3.5 3.5L27 19" stroke="var(--accent)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M22 7 34 12v9c0 8-5.2 13.8-12 16-6.8-2.2-12-8-12-16v-9L22 7Z" stroke="#F2F2F0" stroke-width="2.1" stroke-linejoin="round"/><path d="m17 22 3.5 3.5L27 19" stroke="var(--accent)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="feat-title" data-i18n="f_6">WEG-safe &amp;<br/>-ssoff switch</div>
         <span class="accent-pill" data-i18n="ftag_6">Lilu 1.6+</span>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="7" y="27" width="30" height="8" rx="4" stroke="#111" stroke-width="2.1"/><rect x="13" y="12" width="18" height="10" rx="3" stroke="var(--accent)" stroke-width="2.1"/><path d="M22 22v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="7" y="27" width="30" height="8" rx="4" stroke="#F2F2F0" stroke-width="2.1"/><rect x="13" y="12" width="18" height="10" rx="3" stroke="var(--accent)" stroke-width="2.1"/><path d="M22 22v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
         <div class="feat-title" data-i18n="f_7">Menu bar &amp;<br/>auto-apply</div>
       </div>
       <div class="feat-item">
-        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M9 28c6.5 4.2 15.5 4.2 21.5-1.5 3.6-3.4 5-8.5 3.2-13.5-2.6 4.4-7.2 7.2-12.5 7.4 3.5-3.2 5.4-7.6 5.2-11.4-4 3.6-9.2 6.8-15.4 7.6 3.2 2.4 6.6 4.2 10.5 5.4-4.2 1.8-8.6 3.5-12.5 6Z" stroke="#111" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="31" r="5" stroke="var(--accent)" stroke-width="2.1"/></svg>
+        <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><path d="M9 28c6.5 4.2 15.5 4.2 21.5-1.5 3.6-3.4 5-8.5 3.2-13.5-2.6 4.4-7.2 7.2-12.5 7.4 3.5-3.2 5.4-7.6 5.2-11.4-4 3.6-9.2 6.8-15.4 7.6 3.2 2.4 6.6 4.2 10.5 5.4-4.2 1.8-8.6 3.5-12.5 6Z" stroke="#F2F2F0" stroke-width="2.1" stroke-linejoin="round"/><circle cx="32" cy="31" r="5" stroke="var(--accent)" stroke-width="2.1"/></svg>
         <div class="feat-title" data-i18n="f_8">No-sudo IOReg<br/>view</div>
       </div>
     </div>
@@ -1001,7 +1062,7 @@
         </a>
         <a class="studio-card studio-card-slate" href="https://conradzn.github.io/LenSMC/" target="_blank" rel="noopener">
           <div class="studio-card-top">
-            <img class="studio-app-icon" src="https://conradzn.github.io/LenSMC/apple-touch-icon.png?v=7" alt="LenSMC" />
+            <img class="studio-app-icon" src="https://conradzn.github.io/LenSMC/apple-touch-icon.png?v=8" alt="LenSMC" />
             <span class="studio-tag">macOS · Lenovo</span>
           </div>
           <div class="studio-card-body">

@@ -4,14 +4,14 @@ import CoreGraphics
 enum SharpScalerIcon {
     /// Draws the exact 2-column geometric "SS" ribbon emblem (matching AppIcon / PrismUI v3 icon)
     /// as a crisp Retina template NSImage for the macOS Menu Bar.
-    static func menuBarImage(size: CGFloat = 17.0) -> NSImage {
+    static func menuBarImage(size: CGFloat = 15.5) -> NSImage {
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.setAllowsAntialiasing(true)
             ctx.setShouldAntialias(true)
 
             // Design grid is 552x536 centered in 1024x1024 -> map into padded rect
-            let inset = rect.width * 0.06
+            let inset = rect.width * 0.11
             let targetW = rect.width - inset * 2.0
             let targetH = rect.height - inset * 2.0
             let scale = min(targetW / 552.0, targetH / 536.0)

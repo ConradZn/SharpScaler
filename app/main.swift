@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
-        button.image = SharpScalerIcon.menuBarImage(size: 17.0)
+        button.image = SharpScalerIcon.menuBarImage(size: 15.5)
         button.imagePosition = .imageOnly
         button.toolTip = "SharpScaler — Display HiDPI & Intel Pipe Scaler"
         button.target = self

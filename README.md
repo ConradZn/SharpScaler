@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon-macos.png?v=14" width="128" height="128" alt="SharpScaler Icon" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/icon-macos-dark.png?v=15" /><img src="assets/icon-macos-light.png?v=15" width="128" height="128" alt="SharpScaler Icon" /></picture>
 </p>
 
 <h1 align="center">SharpScaler</h1>
@@ -121,7 +121,7 @@ cd SharpScaler
 ---
 
 <p align="center">
-  <a href="https://buymeacoffee.com/ieu8wenfjg"><img src="https://raw.githubusercontent.com/ConradZn/ConradZn/main/assets/bmc-readme-banner.png?v=14" width="760" alt="Support ConradZn on Buy Me a Coffee" /></a>
+  <a href="https://buymeacoffee.com/ieu8wenfjg"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ConradZn/ConradZn/main/assets/bmc-readme-banner-dark.png?v=15" /><img src="https://raw.githubusercontent.com/ConradZn/ConradZn/main/assets/bmc-readme-banner-light.png?v=15" width="760" alt="Support ConradZn on Buy Me a Coffee" /></picture></a>
 </p>
 
 <p align="center">

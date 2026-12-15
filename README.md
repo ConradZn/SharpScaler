@@ -26,7 +26,7 @@
 
 ---
 
-<p align="center"><img src="docs/screenshots/studio.png?v=20" width="880" alt="SharpScaler Studio" /></p>
+<p align="center"><img src="docs/screenshots/studio.png?v=21" width="880" alt="SharpScaler Studio" /></p>
 
 ## Overview
 

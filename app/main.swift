@@ -270,6 +270,55 @@ func runCLI(_ args: [String]) -> Int32? {
     return nil
 }
 
+if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--render-screenshots" {
+    let outDir = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+    try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+    app.appearance = NSAppearance(named: .darkAqua)
+
+    let bridge = ScalerBridge()
+    let prevLang = bridge.language
+    bridge.language = .en
+    bridge.refresh()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.65))
+
+    let winSize = NSSize(width: 940, height: 660)
+    let view = StudioView(bridge: bridge)
+        .frame(width: winSize.width, height: winSize.height)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    let host = NSHostingView(rootView: view)
+    host.appearance = NSAppearance(named: .darkAqua)
+    host.frame = NSRect(origin: .zero, size: winSize)
+
+    let win = NSWindow(contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: winSize), styleMask: [.borderless], backing: .buffered, defer: false)
+    win.isOpaque = false
+    win.backgroundColor = .clear
+    win.appearance = NSAppearance(named: .darkAqua)
+    win.contentView = host
+    win.orderBack(nil)
+    host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.45))
+
+    if let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(winSize.width * 2),
+        pixelsHigh: Int(winSize.height * 2),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) {
+        rep.size = winSize
+        host.cacheDisplay(in: host.bounds, to: rep)
+        if let data = rep.representation(using: .png, properties: [:]) {
+            try? data.write(to: outDir.appendingPathComponent("studio.png"))
+        }
+    }
+    win.orderOut(nil)
+    bridge.language = prevLang
+    exit(0)
+}
+
 if let exitCode = runCLI(CommandLine.arguments) {
     exit(exitCode)
 }

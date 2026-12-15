@@ -993,7 +993,14 @@
   </div>
 
   <section class="preview-section" id="preview">
-    <div class="matrix-card">
+    <div class="preview-tabs">
+      <button class="preview-tab active" data-ss="app">SharpScaler Studio</button>
+      <button class="preview-tab" data-ss="matrix">Intel Pipe Scaler Matrix</button>
+    </div>
+    <div class="preview-frame" id="ssAppPanel">
+      <img id="shotImg" src="./screenshots/studio.png?v=20" alt="SharpScaler Studio preview" />
+    </div>
+    <div class="matrix-card" id="ssMatrixPanel" style="display:none;">
       <div class="matrix-header">
         <div style="display:flex;align-items:center;gap:14px;">
           <img src="./apple-touch-icon.png?v=10" width="36" height="36" alt="SharpScaler" style="border-radius:9px;" />
@@ -1279,10 +1286,12 @@
       btn.addEventListener("click", () => {
         document.querySelectorAll(".preview-tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const img = document.getElementById("shotImg");
-        if (img) {
-          img.src = shots[btn.getAttribute("data-shot")];
-          if (img.complete && img.naturalWidth) syncPreviewFrame(img);
+        const mode = btn.getAttribute("data-ss");
+        const appP = document.getElementById("ssAppPanel");
+        const matP = document.getElementById("ssMatrixPanel");
+        if (appP && matP) {
+          appP.style.display = mode === "app" ? "flex" : "none";
+          matP.style.display = mode === "matrix" ? "block" : "none";
         }
       });
     });

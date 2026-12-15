@@ -26,6 +26,8 @@
 
 ---
 
+<p align="center"><img src="docs/screenshots/studio.png?v=20" width="880" alt="SharpScaler Studio" /></p>
+
 ## Overview
 
 When macOS runs a non-HiDPI scaled resolution (such as `1440×810` or `1344×756` on a `1920×1080` panel), the GPU renders a lightweight 1× framebuffer (avoiding 2× HiDPI GPU overhead) and hands scaling over to the hardware **Intel Pipe Scaler (`PS_CTRL_1_A` / `PS_WIN_POS_1_A` / `PS_WIN_SZ_1_A`)**.

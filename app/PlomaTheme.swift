@@ -303,7 +303,7 @@ struct SharpScalerIconView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.265, style: .continuous))
         .shadow(color: Color.black.opacity(0.35), radius: 4, y: 2)
     }
 }
